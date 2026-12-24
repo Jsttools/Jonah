@@ -1,7 +1,15 @@
-import { Label } from "@/components/game/text";
+import { Label, ReadAloud } from "@/components/game/text";
 import { useStory } from "@/components/game/story-context";
 
-export function LearnScreen({ onInfo, onOpen }: { onInfo: () => void; onOpen: () => void }) {
+export function LearnScreen({
+  onInfo,
+  onOpen,
+  onGuide,
+}: {
+  onInfo: () => void;
+  onOpen: () => void;
+  onGuide: () => void;
+}) {
   const { hydrated, hasSave, resume } = useStory();
 
   return (
@@ -29,6 +37,10 @@ export function LearnScreen({ onInfo, onOpen }: { onInfo: () => void; onOpen: ()
             A short account of a prophet who ran, and of a city that turned back. Jehovah’s mercy is wider than the flight.
           </Label>
         </p>
+        <ReadAloud
+          auto
+          text="Learn from Jonah. A short account of a prophet who ran, and of a city that turned back. Jehovah’s mercy is wider than the flight. Open the account, and you choose. As Jonah did follows the book in order, with his choices marked."
+        />
         <div className="mt-6 flex flex-col gap-3">
           <button
             type="button"
@@ -38,6 +50,17 @@ export function LearnScreen({ onInfo, onOpen }: { onInfo: () => void; onOpen: ()
           >
             <Label>Open the account</Label>
           </button>
+          <button
+            type="button"
+            disabled={!hydrated}
+            onClick={onGuide}
+            className="min-h-12 rounded-card border border-gold/70 px-4 py-3 text-base font-medium text-foam disabled:opacity-60"
+          >
+            <Label>As Jonah did</Label>
+          </button>
+          <p className="-mt-1 text-sm leading-relaxed text-muted">
+            <Label>Follow the book in order. His choices stay marked. The others stay visible.</Label>
+          </p>
           {hydrated && hasSave && (
             <button
               type="button"

@@ -4,7 +4,7 @@ import { playTone, startRumble, stopRumble, unlockAudio } from "@/game/audio";
 import { Label } from "@/components/game/text";
 import { useStory } from "@/components/game/story-context";
 import {
-  ChoiceButton,
+  ChoiceStack,
   Consequence,
   ContinueButton,
   Prose,
@@ -17,6 +17,7 @@ type StormChoice = {
   label: string;
   detail: string;
   consequence: string;
+  account?: boolean;
   patch: (story: Story) => Partial<Story>;
   next: Dest;
 };
@@ -27,6 +28,47 @@ const CRATES = [
   { id: "stern", label: "Throw the stern crate", left: "28%", top: "42%" },
   { id: "rail", label: "Throw the rail bundle", left: "68%", top: "38%" },
 ];
+
+function StormAsJonah() {
+  const { choose } = useStory();
+  return (
+    <SceneFrame kicker="Jonah 1:4, 5" title="He goes down and sleeps" image="/art/storm.jpg" frameClass="sea-heel">
+      <SeaMeter value={72} />
+      <Prose
+        lines={[
+          "Jehovah hurls a strong wind. The mariners are afraid and throw the articles of the ship into the sea.",
+          "Jonah does not help them. He goes down into the innermost part of the ship, lies down, and falls asleep.",
+        ]}
+      />
+      <ChoiceStack
+        tone="storm"
+        choices={[
+          {
+            label: "Sleep below",
+            detail: "The crew fights a storm that has his name on it.",
+            account: true,
+            onClick: () =>
+              choose(
+                () => ({ helpedSailors: false, slept: true }),
+                "You lie down in the inner part of the ship and fall asleep, while men who do not know your God fight a storm that has your name on it.",
+                { phase: "storm", step: 1 },
+              ),
+          },
+          {
+            label: "Stay on deck and bail",
+            detail: "Throw cargo with the mariners.",
+            onClick: () =>
+              choose(
+                () => ({ helpedSailors: true, slept: false }),
+                "You throw weight over the side and bail. The wind does not care. It was hurled because of you.",
+                { phase: "storm", step: 1 },
+              ),
+          },
+        ]}
+      />
+    </SceneFrame>
+  );
+}
 
 function StormManage() {
   const { story, choose } = useStory();
@@ -229,6 +271,7 @@ function stepBody(story: Story): {
         {
           label: "Say nothing yet",
           detail: "Maybe the wind will spend itself.",
+          account: true,
           consequence: "You keep the assignment in your mouth. The sea does not keep the secret with you.",
           patch: () => ({}),
           next: { phase: "storm", step: 2 },
@@ -250,6 +293,7 @@ function stepBody(story: Story): {
         {
           label: "“I am a Hebrew”",
           detail: "You fear Jehovah, the God of the heavens, who made the sea and the dry land.",
+          account: true,
           consequence:
             "The men become even more afraid. They have learned you are running from the assignment of the God who made this sea.",
           patch: () => ({ confessedLate: true }),
@@ -283,6 +327,7 @@ function stepBody(story: Story): {
         {
           label: "Throw me into the sea",
           detail: "The storm is because of you. Say so.",
+          account: true,
           consequence:
             "You tell them to lift you up and throw you in. They do not want your blood. They row hard for land anyway — and they cannot. The sea rises around their mercy.",
           patch: () => ({ volunteeredSea: true }),
@@ -314,6 +359,7 @@ function stepBody(story: Story): {
         {
           label: "The deep takes you",
           detail: "The sea is still. You are not on the ship anymore.",
+          account: true,
           consequence:
             "Jehovah appoints a great fish to swallow you. This is not an ending. It is three days and three nights, and the assignment is not over.",
           patch: () => ({}),
@@ -335,6 +381,7 @@ function stepBody(story: Story): {
       {
         label: "Into the inward parts",
         detail: "The fish is a shelter, and it is not a pardon from Nineveh.",
+        account: true,
         consequence: "Darkness. Ribs. A voice you can still use.",
         patch: () => ({}),
         next: { phase: "fish", step: 0 },
@@ -346,7 +393,7 @@ function stepBody(story: Story): {
 export function StormScene() {
   const { story, choose, advance } = useStory();
 
-  if (story.step === 0 && !story.awaiting) return <StormManage />;
+  if (story.step === 0 && !story.awaiting) return story.guided ? <StormAsJonah /> : <StormManage />;
 
   if (story.step === 0 && story.awaiting) {
     return (
@@ -376,17 +423,15 @@ export function StormScene() {
           <ContinueButton label="Continue" tone="storm" onClick={advance} />
         </>
       ) : (
-        <div className="flex flex-col gap-3">
-          {step.choices.map((choice) => (
-            <ChoiceButton
-              key={choice.label}
-              label={choice.label}
-              detail={choice.detail}
-              tone="storm"
-              onClick={() => choose(choice.patch, choice.consequence, choice.next)}
-            />
-          ))}
-        </div>
+        <ChoiceStack
+          tone="storm"
+          choices={step.choices.map((choice) => ({
+            label: choice.label,
+            detail: choice.detail,
+            account: choice.account,
+            onClick: () => choose(choice.patch, choice.consequence, choice.next),
+          }))}
+        />
       )}
     </SceneFrame>
   );

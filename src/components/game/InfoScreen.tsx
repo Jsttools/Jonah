@@ -79,13 +79,16 @@ export function InfoScreen({ onBack }: { onBack: () => void }) {
         <A11yRow label="High contrast" on={a11y.contrast} setting="contrast" />
         <A11yRow label="Bigger targets" on={a11y.targets} setting="targets" />
         <A11yRow label="Don’t use color alone" note="Add a check" on={a11y.checks} setting="checks" />
-        <A11yRow label="Read the lesson" on={a11y.read} setting="read" />
+        <A11yRow label="Read each page" note="Speaks the page you are on" on={a11y.read} setting="read" />
 
         <h2 className="font-display text-2xl text-foam">
           <Label>How to play</Label>
         </h2>
         <p className="leading-relaxed">
-          <Label>Choose whether Jonah obeys or runs. On the ship, throw cargo and bail — the storm still belongs to Jehovah.</Label>
+          <Label>Open the account to choose. As Jonah did follows the book in order, and his choices are marked.</Label>
+        </p>
+        <p className="leading-relaxed">
+          <Label>On the ship, throw cargo and bail — the storm still belongs to Jehovah.</Label>
         </p>
         <p className="leading-relaxed">
           <Label>Inside the great fish, pray through three days and three nights.</Label>

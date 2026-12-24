@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Volume2, VolumeX } from "lucide-react";
 import { playTone, unlockAudio } from "@/game/audio";
 import type { Phase, Story } from "@/game/types";
@@ -7,12 +7,11 @@ import { Label, ReadAloud } from "@/components/game/text";
 import { usePhrase } from "@/game/i18n";
 import { useStory } from "@/components/game/story-context";
 
-const TRAIL: { label: string; phases: Phase[] }[] = [
-  { label: "Call", phases: ["commission", "dock", "road"] },
-  { label: "Sea", phases: ["storm"] },
-  { label: "Deep", phases: ["fish", "shore", "blocked"] },
-  { label: "City", phases: ["nineveh", "spared"] },
-  { label: "Plant", phases: ["plant", "ending"] },
+const TRAIL: { label: string; note: string; phases: Phase[] }[] = [
+  { label: "Jonah 1", note: "Flight", phases: ["commission", "dock", "storm"] },
+  { label: "Jonah 2", note: "Prayer", phases: ["fish"] },
+  { label: "Jonah 3", note: "The city", phases: ["shore", "blocked", "road", "nineveh", "spared"] },
+  { label: "Jonah 4", note: "The plant", phases: ["plant", "ending"] },
 ];
 
 function trailIndex(phase: Phase): number {
@@ -23,23 +22,44 @@ function trailIndex(phase: Phase): number {
 export function Trail({ story }: { story: Story }) {
   const current = trailIndex(story.phase);
   return (
-    <ol className="flex items-center gap-2 px-4 pb-3 text-xs">
-      {TRAIL.map((mark, index) => {
-        const skipped = !story.boarded && (index === 1 || index === 2) && current > 2;
-        const state = skipped ? "skipped" : index === current ? "now" : index < current ? "done" : "ahead";
-        const color =
-          state === "now" ? "text-gold" : state === "done" ? "text-sand" : "text-muted/70";
-        return (
-          <li key={mark.label} className="flex items-center gap-2">
-            {index > 0 && <span className="text-muted/40" aria-hidden="true">·</span>}
-            <span className={`${color} ${state === "skipped" ? "line-through" : ""}`}>
-              <Label>{mark.label}</Label>
-            </span>
-          </li>
-        );
-      })}
-    </ol>
+    <div>
+      {story.guided && (
+        <p className="px-4 pb-1 text-xs font-medium text-gold">
+          <Label>As Jonah did</Label>
+        </p>
+      )}
+      <ol className="grid grid-cols-4 gap-1 px-4 pb-3 text-center">
+        {TRAIL.map((mark, index) => {
+          const skipped = !story.boarded && index === 1 && current > 1;
+          const state = skipped ? "skipped" : index === current ? "now" : index < current ? "done" : "ahead";
+          const color = state === "now" ? "text-gold" : state === "done" ? "text-sand" : "text-muted/70";
+          return (
+            <li key={mark.label} className={color} aria-current={state === "now" ? "step" : undefined}>
+              <span className={`block text-xs font-medium ${state === "skipped" ? "line-through" : ""}`}>
+                <Label>{mark.label}</Label>
+              </span>
+              <span className={`block text-[11px] leading-tight ${state === "skipped" ? "line-through" : ""}`}>
+                <Label>{mark.note}</Label>
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
   );
+}
+
+const NarrationContext = createContext<(id: string, text: string) => void>(() => {});
+
+export function Narrate({ text }: { text: string }) {
+  const push = useContext(NarrationContext);
+  const id = useRef("");
+  if (!id.current) id.current = Math.random().toString(36).slice(2);
+  useEffect(() => {
+    push(id.current, text);
+    return () => push(id.current, "");
+  }, [push, text]);
+  return null;
 }
 
 export function SceneFrame({
@@ -66,6 +86,15 @@ export function SceneFrame({
   const shownTitle = usePhrase(title);
   const startOver = usePhrase(arm ? "Really start over?" : "Start over");
   const sound = usePhrase(story.muted ? "Unmute" : "Mute");
+  const parts = useRef(new Map<string, string>());
+  const [script, setScript] = useState<string | null>(null);
+  const push = useCallback((id: string, text: string) => {
+    if (text) parts.current.set(id, text);
+    else parts.current.delete(id);
+    const next = [...parts.current.values()].join(" ");
+    setScript((prev) => (prev === next ? prev : next));
+  }, []);
+  const page = script === null ? "" : [kicker, title, script].filter(Boolean).join(". ");
 
   return (
     <div className="h-dvh bg-abyss text-foam">
@@ -119,7 +148,10 @@ export function SceneFrame({
         </div>
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pt-4 pb-6">
           <h1 className="font-display text-3xl leading-tight text-foam">{shownTitle}</h1>
-          {children}
+          <NarrationContext.Provider value={push}>
+            {children}
+            <ReadAloud text={page} auto />
+          </NarrationContext.Provider>
         </div>
       </div>
     </div>
@@ -127,8 +159,10 @@ export function SceneFrame({
 }
 
 export function Prose({ lines }: { lines: string[] }) {
+  const text = lines.join(" ");
   return (
     <div className="flex flex-col gap-3">
+      <Narrate text={text} />
       {lines.map((line) => (
         <p key={line} className="text-base leading-relaxed text-foam">
           <Label>{line}</Label>
@@ -141,6 +175,7 @@ export function Prose({ lines }: { lines: string[] }) {
 export function Quote({ text, cite }: { text: string; cite: string }) {
   return (
     <figure className="border-l-2 border-gold pl-4">
+      <Narrate text={`${text} ${cite}`} />
       <blockquote className="font-display text-lg leading-snug text-sand">
         “<Label>{text}</Label>”
       </blockquote>
@@ -154,17 +189,24 @@ export function ChoiceButton({
   detail,
   tone = "soft",
   onClick,
+  account = false,
+  locked = false,
 }: {
   label: string;
   detail: string;
   tone?: "soft" | "storm" | "deep" | "mercy";
   onClick: () => void;
+  account?: boolean;
+  locked?: boolean;
 }) {
   const { story } = useStory();
+  useNarrateInButton(account ? `As Jonah did. ${label}. ${detail}` : locked ? `${label}. Not what he did. ${detail}` : `${label}. ${detail}`);
   return (
     <button
       type="button"
+      aria-disabled={locked || undefined}
       onClick={() => {
+        if (locked) return;
         try {
           unlockAudio();
           playTone(tone, story.muted);
@@ -173,15 +215,67 @@ export function ChoiceButton({
         }
         onClick();
       }}
-      className="w-full rounded-card border border-sand/30 bg-sea px-4 py-3 text-left transition-colors duration-200 hover:border-gold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+      className={`w-full rounded-card border px-4 py-3 text-left transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold ${
+        account
+          ? "border-gold bg-deep"
+          : locked
+            ? "border-sand/20 bg-sea/60 opacity-70"
+            : "border-sand/30 bg-sea hover:border-gold"
+      }`}
     >
+      {account && (
+        <span className="mb-1 block text-xs font-medium tracking-wide text-gold uppercase">
+          <Label>As Jonah did</Label>
+        </span>
+      )}
       <span className="block text-base font-medium text-foam">
         <Label>{label}</Label>
       </span>
       <span className="mt-1 block text-sm leading-snug text-muted">
         <Label>{detail}</Label>
       </span>
+      {locked && (
+        <span className="mt-1 block text-sm text-gold">
+          <Label>Not what he did.</Label>
+        </span>
+      )}
     </button>
+  );
+}
+
+function useNarrateInButton(text: string) {
+  const push = useContext(NarrationContext);
+  const id = useRef("");
+  if (!id.current) id.current = Math.random().toString(36).slice(2);
+  useEffect(() => {
+    push(id.current, text);
+    return () => push(id.current, "");
+  }, [push, text]);
+}
+
+export function ChoiceStack({
+  tone = "soft",
+  choices,
+}: {
+  tone?: "soft" | "storm" | "deep" | "mercy";
+  choices: { label: string; detail: string; account?: boolean; onClick: () => void }[];
+}) {
+  const guided = useStory().story.guided;
+  const mark = guided && choices.some((choice) => choice.account);
+  return (
+    <div className="flex flex-col gap-3">
+      {choices.map((choice) => (
+        <ChoiceButton
+          key={choice.label}
+          label={choice.label}
+          detail={choice.detail}
+          tone={tone}
+          account={Boolean(mark && choice.account)}
+          locked={Boolean(mark && !choice.account)}
+          onClick={choice.onClick}
+        />
+      ))}
+    </div>
   );
 }
 
@@ -217,13 +311,13 @@ export function ContinueButton({
 export function Consequence({ text }: { text: string }) {
   return (
     <div className="rounded-card border border-gold/50 bg-deep px-4 py-4" aria-live="polite">
+      <Narrate text={text} />
       <p className="text-sm font-medium text-gold">
         <Label>What follows</Label>
       </p>
       <p className="mt-2 text-base leading-relaxed text-foam">
         <Label>{text}</Label>
       </p>
-      <ReadAloud text={text} />
     </div>
   );
 }

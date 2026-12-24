@@ -45,6 +45,7 @@ export type Story = {
   gladForMercy: boolean;
   plantAnswer: PlantAnswer;
   muted: boolean;
+  guided: boolean;
 };
 
 export function fresh(muted = false): Story {
@@ -72,6 +73,7 @@ export function fresh(muted = false): Story {
     gladForMercy: false,
     plantAnswer: null,
     muted,
+    guided: false,
   };
 }
 
@@ -125,6 +127,7 @@ export function sanitize(raw: unknown, mutedFallback = false): Story {
     gladForMercy: flag(o.gladForMercy),
     plantAnswer,
     muted: o.muted === undefined ? mutedFallback : flag(o.muted),
+    guided: flag(o.guided),
   };
 }
 

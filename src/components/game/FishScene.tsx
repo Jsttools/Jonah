@@ -3,7 +3,7 @@ import type { PrayerLine } from "@/game/types";
 import { Label } from "@/components/game/text";
 import { useStory } from "@/components/game/story-context";
 import {
-  ChoiceButton,
+  ChoiceStack,
   Consequence,
   ContinueButton,
   HopeMeter,
@@ -176,20 +176,22 @@ export function FishScene() {
           <ContinueButton label={dayIndex === 2 ? "The third night ends" : "Another night"} tone="deep" onClick={advance} />
         </>
       ) : (
-        <div className="flex flex-col gap-3">
-          <ChoiceButton
-            label={day.humble.label}
-            detail={day.humble.detail}
-            tone="deep"
-            onClick={() => pick("humble")}
-          />
-          <ChoiceButton
-            label={day.bitter.label}
-            detail={day.bitter.detail}
-            tone="deep"
-            onClick={() => pick("bitter")}
-          />
-        </div>
+        <ChoiceStack
+          tone="deep"
+          choices={[
+            {
+              label: day.humble.label,
+              detail: day.humble.detail,
+              account: true,
+              onClick: () => pick("humble"),
+            },
+            {
+              label: day.bitter.label,
+              detail: day.bitter.detail,
+              onClick: () => pick("bitter"),
+            },
+          ]}
+        />
       )}
     </SceneFrame>
   );

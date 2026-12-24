@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Label } from "@/components/game/text";
 import { useStory } from "@/components/game/story-context";
 import {
-  ChoiceButton,
+  ChoiceStack,
   Consequence,
   ContinueButton,
   HeardMeter,
@@ -140,6 +140,31 @@ export function NinevehScene() {
             <Label>{spokenSoFar(progress)}</Label>
           </p>
           {progress < 3 ? (
+            story.guided ? (
+              <>
+                <Quote text="Only forty days more, and Nineveh will be overthrown." cite="Jonah 3:4" />
+                <ChoiceStack
+                  tone="mercy"
+                  choices={[
+                    {
+                      label: "Speak it as he did",
+                      detail: "Forty days more, and Nineveh will be overthrown.",
+                      account: true,
+                      onClick: () => setProgress(3),
+                    },
+                    ...(index === 0 && !story.withheld
+                      ? [
+                          {
+                            label: "Leave the forty days out",
+                            detail: "Say only that God is patient, and keep the judgment in your pocket.",
+                            onClick: withhold,
+                          },
+                        ]
+                      : []),
+                  ]}
+                />
+              </>
+            ) : (
             <>
               <div key={shake} className={`flex flex-col gap-3 ${shake > 0 ? "miss-shake" : ""}`}>
                 {order.map((partIndex) => {
@@ -161,28 +186,37 @@ export function NinevehScene() {
                 <Label>Tap the warning in order. A wrong word does not count.</Label>
               </p>
               {index === 0 && !story.withheld && progress === 0 && (
-                <ChoiceButton
-                  label="Leave the forty days out"
-                  detail="Say only that God is patient, and keep the judgment in your pocket."
+                <ChoiceStack
                   tone="mercy"
-                  onClick={withhold}
+                  choices={[
+                    {
+                      label: "Leave the forty days out",
+                      detail: "Say only that God is patient, and keep the judgment in your pocket.",
+                      onClick: withhold,
+                    },
+                  ]}
                 />
               )}
             </>
+            )
           ) : (
             <div className="flex flex-col gap-3">
               <Quote text="Only forty days more, and Nineveh will be overthrown." cite="Jonah 3:4" />
-              <ChoiceButton
-                label="Give them a reason to turn"
-                detail="Turn back from the violence in your hands."
+              <ChoiceStack
                 tone="mercy"
-                onClick={speakConcern}
-              />
-              <ChoiceButton
-                label="Stop there, and nothing kind"
-                detail="You do not tell them mercy is even possible."
-                tone="mercy"
-                onClick={speakContempt}
+                choices={[
+                  {
+                    label: "Give them a reason to turn",
+                    detail: "Turn back from the violence in your hands.",
+                    onClick: speakConcern,
+                  },
+                  {
+                    label: "Stop there, and nothing kind",
+                    detail: "You do not tell them mercy is even possible.",
+                    account: true,
+                    onClick: speakContempt,
+                  },
+                ]}
               />
             </div>
           )}

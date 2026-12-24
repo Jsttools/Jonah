@@ -11,18 +11,18 @@ export function ReadAloud({ text, auto = false }: { text: string; auto?: boolean
   const lang = useLanguage();
   const shown = usePhrase(text);
   useEffect(() => {
-    if (!on || !auto) return;
+    if (!on || !auto || !shown) return;
     speak(shown, lang);
     return () => stopSpeak();
   }, [on, auto, shown, lang]);
-  if (!on) return null;
+  if (!on || !text) return null;
   return (
     <button
       type="button"
-      className="min-h-11 rounded-card border border-sand/40 px-4 py-2 text-base font-medium text-foam"
+      className="min-h-11 self-start rounded-card border border-sand/40 px-4 py-2 text-base font-medium text-foam"
       onClick={() => speak(shown, lang)}
     >
-      <Label>Read the lesson</Label>
+      <Label>Read this page</Label>
     </button>
   );
 }

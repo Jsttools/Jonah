@@ -1,12 +1,13 @@
 import type { Dest, Story } from "@/game/types";
 import { humbleCount, bitterCount } from "@/game/types";
 import { useStory } from "@/components/game/story-context";
-import { ChoiceButton, Consequence, ContinueButton, Prose, Quote, SceneFrame } from "@/components/game/ui";
+import { ChoiceStack, Consequence, ContinueButton, Prose, Quote, SceneFrame } from "@/components/game/ui";
 
 type Choice = {
   label: string;
   detail: string;
   consequence: string;
+  account?: boolean;
   patch: (story: Story) => Partial<Story>;
   next: Dest;
 };
@@ -47,6 +48,7 @@ const BEATS: Record<string, Beat> = {
       {
         label: "Run toward Tarshish",
         detail: "A ship west is as far from this assignment as you know how to go.",
+        account: true,
         consequence:
           "You get up — but not to go. Tarshish is the other direction, away from the face of Jehovah.",
         patch: none,
@@ -66,6 +68,7 @@ const BEATS: Record<string, Beat> = {
       {
         label: "Pay the fare and go aboard",
         detail: "Down into the ship, away from Jehovah.",
+        account: true,
         consequence:
           "You pay the fare and board. The coast falls behind. The assignment does not.",
         patch: () => ({ boarded: true }),
@@ -136,6 +139,7 @@ const BEATS: Record<string, Beat> = {
       {
         label: "This time I will go",
         detail: "The beach is behind you. The proclamation is not yours to redesign.",
+        account: true,
         consequence:
           "You get up and go to Nineveh in accord with the word of Jehovah. The second time, you listen.",
         patch: none,
@@ -195,6 +199,7 @@ const BEATS: Record<string, Beat> = {
           ? {
               label: "This is why I ran",
               detail: "You knew he was compassionate and merciful, slow to anger and abundant in loyal love.",
+              account: true,
               consequence:
                 "You say it to Jehovah outright. You fled because you suspected he would feel regret over the calamity. You wanted the warning more than the mercy.",
               patch: () => ({ gladForMercy: false }),
@@ -229,16 +234,14 @@ export function StoryBeat() {
           <ContinueButton label="Continue" onClick={advance} />
         </>
       ) : (
-        <div className="flex flex-col gap-3">
-          {choices.map((choice) => (
-            <ChoiceButton
-              key={choice.label}
-              label={choice.label}
-              detail={choice.detail}
-              onClick={() => choose(choice.patch, choice.consequence, choice.next)}
-            />
-          ))}
-        </div>
+        <ChoiceStack
+          choices={choices.map((choice) => ({
+            label: choice.label,
+            detail: choice.detail,
+            account: choice.account,
+            onClick: () => choose(choice.patch, choice.consequence, choice.next),
+          }))}
+        />
       )}
     </SceneFrame>
   );

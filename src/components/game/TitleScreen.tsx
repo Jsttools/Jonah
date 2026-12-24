@@ -1,7 +1,7 @@
 import { BookOpen, Compass, Heart } from "lucide-react";
 import { playTone, unlockAudio } from "@/game/audio";
 import { useOpenInfo } from "@/components/game/info-nav";
-import { Label } from "@/components/game/text";
+import { Label, ReadAloud } from "@/components/game/text";
 import { useStory } from "@/components/game/story-context";
 
 const LESSONS = [
@@ -84,6 +84,10 @@ export function TitleScreen() {
         <p className="mt-4 text-sm leading-relaxed text-muted">
           <Label>Choices change the cost, to you and sometimes to people near you. They do not rewrite Jehovah’s message.</Label>
         </p>
+        <ReadAloud
+          auto
+          text="You are Jonah. Jehovah sends you to warn Nineveh. You decide whether to go, and what it costs if you run. Obey the first time. Running does not cancel an assignment. It raises the cost. Mercy for a late return. Jehovah receives people who turn back, a prophet and a city. Imperfect, and still sent. He can use someone who finally listens."
+        />
         <div className="mt-5 flex flex-col gap-3">
           <button
             type="button"

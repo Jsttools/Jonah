@@ -1,5 +1,5 @@
 import { useStory } from "@/components/game/story-context";
-import { ChoiceButton, Consequence, ContinueButton, Prose, Quote, SceneFrame } from "@/components/game/ui";
+import { ChoiceStack, Consequence, ContinueButton, Prose, Quote, SceneFrame } from "@/components/game/ui";
 
 const PLANT_QUOTE =
   "You felt sorry for the bottle-gourd plant, which you did not toil upon or make get big, which proved to be a mere growth of a night and perished as a mere growth of a night. Ought I not to feel sorry for Nineveh the great city, in which there exist more than one hundred and twenty thousand men who do not at all know the difference between their right hand and their left, besides many domestic animals?";
@@ -30,16 +30,20 @@ export function PlantScene() {
             <ContinueButton label="Night comes" onClick={advance} />
           </>
         ) : (
-          <ChoiceButton
-            label="Stay and watch"
-            detail="The forty days are not yours to hurry."
-            onClick={() =>
-              choose(
-                () => ({}),
-                "You stay. A prophet can finish the route and still not understand the God who sent him.",
-                { phase: "plant", step: 1 },
-              )
-            }
+          <ChoiceStack
+            choices={[
+              {
+                label: "Stay and watch",
+                detail: "The forty days are not yours to hurry.",
+                account: true,
+                onClick: () =>
+                  choose(
+                    () => ({}),
+                    "You stay. A prophet can finish the route and still not understand the God who sent him.",
+                    { phase: "plant", step: 1 },
+                  ),
+              },
+            ]}
           />
         )}
       </SceneFrame>
@@ -63,16 +67,20 @@ export function PlantScene() {
             <ContinueButton label="Dawn" onClick={advance} />
           </>
         ) : (
-          <ChoiceButton
-            label="Rest in the shade"
-            detail="It grew in a night. You did not toil for it."
-            onClick={() =>
-              choose(
-                () => ({}),
-                "The shade is a gift. You did not plant it, and you are glad of it anyway.",
-                { phase: "plant", step: 2 },
-              )
-            }
+          <ChoiceStack
+            choices={[
+              {
+                label: "Rest in the shade",
+                detail: "It grew in a night. You did not toil for it.",
+                account: true,
+                onClick: () =>
+                  choose(
+                    () => ({}),
+                    "The shade is a gift. You did not plant it, and you are glad of it anyway.",
+                    { phase: "plant", step: 2 },
+                  ),
+              },
+            ]}
           />
         )}
       </SceneFrame>
@@ -99,16 +107,20 @@ export function PlantScene() {
             <ContinueButton label="He asks about the plant" onClick={advance} />
           </>
         ) : (
-          <ChoiceButton
-            label="The shade is gone"
-            detail="You grieve a plant that lived a single night."
-            onClick={() =>
-              choose(
-                () => ({}),
-                "What you feel for the plant is sharp, immediate, and entirely about your own comfort.",
-                { phase: "plant", step: 3 },
-              )
-            }
+          <ChoiceStack
+            choices={[
+              {
+                label: "The shade is gone",
+                detail: "You grieve a plant that lived a single night.",
+                account: true,
+                onClick: () =>
+                  choose(
+                    () => ({}),
+                    "What you feel for the plant is sharp, immediate, and entirely about your own comfort.",
+                    { phase: "plant", step: 3 },
+                  ),
+              },
+            ]}
           />
         )}
       </SceneFrame>
@@ -131,32 +143,32 @@ export function PlantScene() {
             <ContinueButton label="Hear it once more" tone="mercy" onClick={advance} />
           </>
         ) : (
-          <div className="flex flex-col gap-3">
-            <ChoiceButton
-              label="No. A plant is not a city"
-              detail="You did not make the gourd grow. He feels sorry for the people."
-              tone="mercy"
-              onClick={() =>
-                choose(
-                  () => ({ plantAnswer: "taught" }),
-                  "The anger loosens. More than one hundred and twenty thousand people, and their animals, outweigh a night’s shade.",
-                  { phase: "plant", step: 4 },
-                )
-              }
-            />
-            <ChoiceButton
-              label="I have a right to be angry, even to death"
-              detail="The plant, the city, the mercy — you want none of the lesson."
-              tone="mercy"
-              onClick={() =>
-                choose(
-                  () => ({ plantAnswer: "still-angry" }),
-                  "You keep the heat. He has already said what the plant was for. He asks you anyway, a second time, in the quiet after the wind.",
-                  { phase: "plant", step: 4 },
-                )
-              }
-            />
-          </div>
+          <ChoiceStack
+            tone="mercy"
+            choices={[
+              {
+                label: "No. A plant is not a city",
+                detail: "You did not make the gourd grow. He feels sorry for the people.",
+                onClick: () =>
+                  choose(
+                    () => ({ plantAnswer: "taught" }),
+                    "The anger loosens. More than one hundred and twenty thousand people, and their animals, outweigh a night’s shade.",
+                    { phase: "plant", step: 4 },
+                  ),
+              },
+              {
+                label: "I have a right to be angry, even to death",
+                detail: "That is what Jonah answers.",
+                account: true,
+                onClick: () =>
+                  choose(
+                    () => ({ plantAnswer: "still-angry" }),
+                    "You keep the heat. He has already said what the plant was for. He asks you anyway, a second time, in the quiet after the wind.",
+                    { phase: "plant", step: 4 },
+                  ),
+              },
+            ]}
+          />
         )}
       </SceneFrame>
     );
@@ -171,37 +183,62 @@ export function PlantScene() {
         imageClass="withered-plate"
       >
         <Prose
-          lines={[
-            "Nineveh is still standing while you argue with a dead plant. Children who do not know their right hand from their left are breathing because he felt sorry.",
-            "You may finish this still angry. Or you may let his pity teach you.",
-          ]}
+          lines={
+            story.guided
+              ? [
+                  "Jonah has said he is angry enough to die. The book does not record another reply.",
+                  "Jehovah’s question is left standing over Nineveh — people who do not know their right hand from their left, and their animals.",
+                ]
+              : [
+                  "Nineveh is still standing while you argue with a dead plant. Children who do not know their right hand from their left are breathing because he felt sorry.",
+                  "You may finish this still angry. Or you may let his pity teach you.",
+                ]
+          }
         />
-        <div className="flex flex-col gap-3">
-          <ChoiceButton
-            label="Teach me to see them as you do"
-            detail="The shade was never the point."
+        {story.guided ? (
+          <ChoiceStack
             tone="mercy"
-            onClick={() =>
-              choose(
-                () => ({ plantAnswer: "taught" }),
-                "You let the lesson land late — the way Nineveh’s repentance was late, the way your own obedience may have been. He receives it.",
-                { phase: "plant", step: 5 },
-              )
-            }
+            choices={[
+              {
+                label: "The question is left open",
+                detail: "The book ends here.",
+                account: true,
+                onClick: () =>
+                  choose(
+                    () => ({ plantAnswer: "still-angry" }),
+                    "You will not share the pity. The city remains, and his question remains with it.",
+                    { phase: "plant", step: 5 },
+                  ),
+              },
+            ]}
           />
-          <ChoiceButton
-            label="I still wish the city had fallen"
-            detail="Keep the anger. Leave his question unanswered."
+        ) : (
+          <ChoiceStack
             tone="mercy"
-            onClick={() =>
-              choose(
-                () => ({ plantAnswer: "still-angry" }),
-                "You will not share the pity. The city remains, with or without your blessing.",
-                { phase: "plant", step: 5 },
-              )
-            }
+            choices={[
+              {
+                label: "Teach me to see them as you do",
+                detail: "The shade was never the point.",
+                onClick: () =>
+                  choose(
+                    () => ({ plantAnswer: "taught" }),
+                    "You let the lesson land late — the way Nineveh’s repentance was late, the way your own obedience may have been. He receives it.",
+                    { phase: "plant", step: 5 },
+                  ),
+              },
+              {
+                label: "I still wish the city had fallen",
+                detail: "Keep the anger. Leave his question unanswered.",
+                onClick: () =>
+                  choose(
+                    () => ({ plantAnswer: "still-angry" }),
+                    "You will not share the pity. The city remains, with or without your blessing.",
+                    { phase: "plant", step: 5 },
+                  ),
+              },
+            ]}
           />
-        </div>
+        )}
       </SceneFrame>
     );
   }

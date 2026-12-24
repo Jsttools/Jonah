@@ -17,6 +17,7 @@ type StoryApi = {
   hydrated: boolean;
   hasSave: boolean;
   begin: () => void;
+  beginGuided: () => void;
   resume: () => void;
   restart: () => void;
   toggleMute: () => void;
@@ -62,6 +63,10 @@ export function StoryProvider({ children }: { children: ReactNode }) {
       begin: () => {
         setSnapshot(null);
         setStory((current) => ({ ...fresh(current.muted), phase: "commission" }));
+      },
+      beginGuided: () => {
+        setSnapshot(null);
+        setStory((current) => ({ ...fresh(current.muted), phase: "commission", guided: true }));
       },
       resume: () => {
         if (!snapshot) return;

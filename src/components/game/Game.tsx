@@ -41,6 +41,7 @@ function Stage() {
 }
 
 function Shell() {
+  const { beginGuided } = useStory();
   const [gate, setGate] = useState<"learn" | "play">("learn");
   const [info, setInfo] = useState(false);
 
@@ -50,7 +51,14 @@ function Shell() {
       {info ? (
         <InfoScreen onBack={() => setInfo(false)} />
       ) : gate === "learn" ? (
-        <LearnScreen onInfo={() => setInfo(true)} onOpen={() => setGate("play")} />
+        <LearnScreen
+          onInfo={() => setInfo(true)}
+          onOpen={() => setGate("play")}
+          onGuide={() => {
+            beginGuided();
+            setGate("play");
+          }}
+        />
       ) : (
         <Stage />
       )}
