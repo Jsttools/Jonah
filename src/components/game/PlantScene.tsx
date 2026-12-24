@@ -35,6 +35,7 @@ export function PlantScene() {
               {
                 label: "Stay and watch",
                 detail: "The forty days are not yours to hurry.",
+                cue: "obey",
                 account: true,
                 onClick: () =>
                   choose(
@@ -72,6 +73,7 @@ export function PlantScene() {
               {
                 label: "Rest in the shade",
                 detail: "It grew in a night. You did not toil for it.",
+                cue: "shade",
                 account: true,
                 onClick: () =>
                   choose(
@@ -112,6 +114,7 @@ export function PlantScene() {
               {
                 label: "The shade is gone",
                 detail: "You grieve a plant that lived a single night.",
+                cue: "anger",
                 account: true,
                 onClick: () =>
                   choose(
@@ -149,6 +152,7 @@ export function PlantScene() {
               {
                 label: "No. A plant is not a city",
                 detail: "You did not make the gourd grow. He feels sorry for the people.",
+                cue: "mercy",
                 onClick: () =>
                   choose(
                     () => ({ plantAnswer: "taught" }),
@@ -159,6 +163,7 @@ export function PlantScene() {
               {
                 label: "I have a right to be angry, even to death",
                 detail: "That is what Jonah answers.",
+                cue: "anger",
                 account: true,
                 onClick: () =>
                   choose(
@@ -202,6 +207,7 @@ export function PlantScene() {
               {
                 label: "The question is left open",
                 detail: "The book ends here.",
+                cue: "hide",
                 account: true,
                 onClick: () =>
                   choose(
@@ -219,6 +225,7 @@ export function PlantScene() {
               {
                 label: "Teach me to see them as you do",
                 detail: "The shade was never the point.",
+                cue: "mercy",
                 onClick: () =>
                   choose(
                     () => ({ plantAnswer: "taught" }),
@@ -229,6 +236,7 @@ export function PlantScene() {
               {
                 label: "I still wish the city had fallen",
                 detail: "Keep the anger. Leave his question unanswered.",
+                cue: "anger",
                 onClick: () =>
                   choose(
                     () => ({ plantAnswer: "still-angry" }),

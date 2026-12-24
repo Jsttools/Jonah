@@ -11,6 +11,7 @@ import {
   Quote,
   SceneFrame,
   SeaMeter,
+  type Cue,
 } from "@/components/game/ui";
 
 type StormChoice = {
@@ -18,6 +19,7 @@ type StormChoice = {
   detail: string;
   consequence: string;
   account?: boolean;
+  cue: Cue;
   patch: (story: Story) => Partial<Story>;
   next: Dest;
 };
@@ -46,6 +48,7 @@ function StormAsJonah() {
           {
             label: "Sleep below",
             detail: "The crew fights a storm that has his name on it.",
+            cue: "hide",
             account: true,
             onClick: () =>
               choose(
@@ -57,6 +60,7 @@ function StormAsJonah() {
           {
             label: "Stay on deck and bail",
             detail: "Throw cargo with the mariners.",
+            cue: "help",
             onClick: () =>
               choose(
                 () => ({ helpedSailors: true, slept: false }),
@@ -263,6 +267,7 @@ function stepBody(story: Story): {
         {
           label: "Tell them the truth now",
           detail: "You fear Jehovah, who made the sea and the dry land — and you are running.",
+          cue: "truth",
           consequence:
             "You tell them before the lot has to. Their fear changes. It is no longer only the storm. It is the God who made it.",
           patch: () => ({ confessedEarly: true }),
@@ -271,6 +276,7 @@ function stepBody(story: Story): {
         {
           label: "Say nothing yet",
           detail: "Maybe the wind will spend itself.",
+          cue: "hide",
           account: true,
           consequence: "You keep the assignment in your mouth. The sea does not keep the secret with you.",
           patch: () => ({}),
@@ -293,6 +299,7 @@ function stepBody(story: Story): {
         {
           label: "“I am a Hebrew”",
           detail: "You fear Jehovah, the God of the heavens, who made the sea and the dry land.",
+          cue: "truth",
           account: true,
           consequence:
             "The men become even more afraid. They have learned you are running from the assignment of the God who made this sea.",
@@ -302,6 +309,7 @@ function stepBody(story: Story): {
         {
           label: "Say as little as you can",
           detail: "The lot already knows. Your silence will not uncast it.",
+          cue: "hide",
           consequence:
             "The sea grows more stormy around a silence. Hiding runs out of room. You tell them at last: you are a Hebrew, running from Jehovah.",
           patch: () => ({ confessedLate: true }),
@@ -327,6 +335,7 @@ function stepBody(story: Story): {
         {
           label: "Throw me into the sea",
           detail: "The storm is because of you. Say so.",
+          cue: "obey",
           account: true,
           consequence:
             "You tell them to lift you up and throw you in. They do not want your blood. They row hard for land anyway — and they cannot. The sea rises around their mercy.",
@@ -336,6 +345,7 @@ function stepBody(story: Story): {
         {
           label: "Row for shore. Do not throw me",
           detail: "Make them spend their strength on your escape.",
+          cue: "flee",
           consequence:
             "They seize the oars for you. Dry land will not take a man who is still running. The sea grows more and more stormy around the ship.",
           patch: () => ({ volunteeredSea: false }),
@@ -359,6 +369,7 @@ function stepBody(story: Story): {
         {
           label: "The deep takes you",
           detail: "The sea is still. You are not on the ship anymore.",
+          cue: "obey",
           account: true,
           consequence:
             "Jehovah appoints a great fish to swallow you. This is not an ending. It is three days and three nights, and the assignment is not over.",
@@ -381,6 +392,7 @@ function stepBody(story: Story): {
       {
         label: "Into the inward parts",
         detail: "The fish is a shelter, and it is not a pardon from Nineveh.",
+        cue: "pray",
         account: true,
         consequence: "Darkness. Ribs. A voice you can still use.",
         patch: () => ({}),
@@ -429,6 +441,7 @@ export function StormScene() {
             label: choice.label,
             detail: choice.detail,
             account: choice.account,
+            cue: choice.cue,
             onClick: () => choose(choice.patch, choice.consequence, choice.next),
           }))}
         />

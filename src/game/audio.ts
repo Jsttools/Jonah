@@ -96,3 +96,67 @@ export function stopRumble(): void {
   nodes.osc.stop(now + 0.2);
   nodes.osc2.stop(now + 0.2);
 }
+
+export type PlaceCue = "wind" | "deep" | "still";
+
+let windClip: AudioBuffer | null = null;
+
+function windBuffer(audio: AudioContext): AudioBuffer {
+  if (windClip && windClip.sampleRate === audio.sampleRate) return windClip;
+  const length = Math.floor(audio.sampleRate * 1.6);
+  const buffer = audio.createBuffer(1, length, audio.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < length; i += 1) data[i] = Math.random() * 2 - 1;
+  windClip = buffer;
+  return buffer;
+}
+
+function toneCue(audio: AudioContext, freq: number, dur: number, peak: number): void {
+  const now = audio.currentTime;
+  const osc = audio.createOscillator();
+  const gain = audio.createGain();
+  osc.type = "sine";
+  osc.frequency.setValueAtTime(freq, now);
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(peak, now + 0.08);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+  osc.connect(gain);
+  gain.connect(audio.destination);
+  osc.start(now);
+  osc.stop(now + dur + 0.05);
+}
+
+export function cuePlace(place: PlaceCue, muted: boolean): void {
+  if (muted) return;
+  const audio = context();
+  if (!audio) return;
+  if (place === "wind") {
+    const now = audio.currentTime;
+    const src = audio.createBufferSource();
+    src.buffer = windBuffer(audio);
+    const filter = audio.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.setValueAtTime(900, now);
+    filter.frequency.exponentialRampToValueAtTime(240, now + 1.3);
+    filter.Q.setValueAtTime(0.7, now);
+    const gain = audio.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.02, now + 0.1);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.45);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(audio.destination);
+    src.start(now);
+    src.stop(now + 1.5);
+    return;
+  }
+  if (place === "deep") {
+    toneCue(audio, 82, 1.15, 0.03);
+    return;
+  }
+  toneCue(audio, 494, 0.9, 0.02);
+}
+
+export function hush(): void {
+  stopRumble();
+}

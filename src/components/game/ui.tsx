@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { Volume2, VolumeX } from "lucide-react";
+import { ArrowUp, Cloud, Compass, EyeOff, Heart, Leaf, MessageSquare, Ship, Users, Volume2, VolumeX } from "lucide-react";
 import { playTone, unlockAudio } from "@/game/audio";
 import type { Phase, Story } from "@/game/types";
 import { useOpenInfo } from "@/components/game/info-nav";
@@ -184,6 +184,29 @@ export function Quote({ text, cite }: { text: string; cite: string }) {
   );
 }
 
+export type Cue = "obey" | "flee" | "mercy" | "anger" | "hide" | "truth" | "help" | "pray" | "shade";
+
+const CUES: Record<Cue, { icon: typeof Compass; mark: string }> = {
+  obey: { icon: Compass, mark: "border-gold text-gold" },
+  flee: { icon: Ship, mark: "border-sand/50 text-sand" },
+  mercy: { icon: Heart, mark: "border-gold text-gold" },
+  anger: { icon: Cloud, mark: "border-clay text-clay" },
+  hide: { icon: EyeOff, mark: "border-sand/40 text-muted" },
+  truth: { icon: MessageSquare, mark: "border-gold text-gold" },
+  help: { icon: Users, mark: "border-sand text-foam" },
+  pray: { icon: ArrowUp, mark: "border-gold text-gold" },
+  shade: { icon: Leaf, mark: "border-sand text-sand" },
+};
+
+function CueMark({ cue }: { cue: Cue }) {
+  const { icon: Icon, mark } = CUES[cue];
+  return (
+    <span className={`grid size-11 shrink-0 place-items-center rounded-full border bg-abyss/50 ${mark}`} aria-hidden>
+      <Icon className="size-5" />
+    </span>
+  );
+}
+
 export function ChoiceButton({
   label,
   detail,
@@ -191,6 +214,7 @@ export function ChoiceButton({
   onClick,
   account = false,
   locked = false,
+  cue,
 }: {
   label: string;
   detail: string;
@@ -198,6 +222,7 @@ export function ChoiceButton({
   onClick: () => void;
   account?: boolean;
   locked?: boolean;
+  cue: Cue;
 }) {
   const { story } = useStory();
   useNarrateInButton(account ? `As Jonah did. ${label}. ${detail}` : locked ? `${label}. Not what he did. ${detail}` : `${label}. ${detail}`);
@@ -215,7 +240,7 @@ export function ChoiceButton({
         }
         onClick();
       }}
-      className={`w-full rounded-card border px-4 py-3 text-left transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold ${
+      className={`flex w-full items-start gap-3 rounded-card border px-3 py-3 text-left transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold ${
         account
           ? "border-gold bg-deep"
           : locked
@@ -223,22 +248,25 @@ export function ChoiceButton({
             : "border-sand/30 bg-sea hover:border-gold"
       }`}
     >
-      {account && (
-        <span className="mb-1 block text-xs font-medium tracking-wide text-gold uppercase">
-          <Label>As Jonah did</Label>
+      <CueMark cue={cue} />
+      <span className="min-w-0 flex-1">
+        {account && (
+          <span className="mb-1 block text-xs font-medium tracking-wide text-gold uppercase">
+            <Label>As Jonah did</Label>
+          </span>
+        )}
+        <span className="block text-base font-medium text-foam">
+          <Label>{label}</Label>
         </span>
-      )}
-      <span className="block text-base font-medium text-foam">
-        <Label>{label}</Label>
-      </span>
-      <span className="mt-1 block text-sm leading-snug text-muted">
-        <Label>{detail}</Label>
-      </span>
-      {locked && (
-        <span className="mt-1 block text-sm text-gold">
-          <Label>Not what he did.</Label>
+        <span className="mt-1 block text-sm leading-snug text-muted">
+          <Label>{detail}</Label>
         </span>
-      )}
+        {locked && (
+          <span className="mt-1 block text-sm text-gold">
+            <Label>Not what he did.</Label>
+          </span>
+        )}
+      </span>
     </button>
   );
 }
@@ -258,7 +286,7 @@ export function ChoiceStack({
   choices,
 }: {
   tone?: "soft" | "storm" | "deep" | "mercy";
-  choices: { label: string; detail: string; account?: boolean; onClick: () => void }[];
+  choices: { label: string; detail: string; account?: boolean; cue: Cue; onClick: () => void }[];
 }) {
   const guided = useStory().story.guided;
   const mark = guided && choices.some((choice) => choice.account);
@@ -270,6 +298,7 @@ export function ChoiceStack({
           label={choice.label}
           detail={choice.detail}
           tone={tone}
+          cue={choice.cue}
           account={Boolean(mark && choice.account)}
           locked={Boolean(mark && !choice.account)}
           onClick={choice.onClick}

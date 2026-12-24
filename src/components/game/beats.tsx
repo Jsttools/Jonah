@@ -1,13 +1,14 @@
 import type { Dest, Story } from "@/game/types";
 import { humbleCount, bitterCount } from "@/game/types";
 import { useStory } from "@/components/game/story-context";
-import { ChoiceStack, Consequence, ContinueButton, Prose, Quote, SceneFrame } from "@/components/game/ui";
+import { ChoiceStack, Consequence, ContinueButton, Prose, Quote, SceneFrame, type Cue } from "@/components/game/ui";
 
 type Choice = {
   label: string;
   detail: string;
   consequence: string;
   account?: boolean;
+  cue: Cue;
   patch: (story: Story) => Partial<Story>;
   next: Dest;
 };
@@ -40,6 +41,7 @@ const BEATS: Record<string, Beat> = {
       {
         label: "Get up and go east",
         detail: "Nineveh is the assignment, not a debate.",
+        cue: "obey",
         consequence:
           "You turn your face toward the great city. The word does not get softer because you agreed. It simply has a messenger.",
         patch: () => ({ obeyedFirst: true }),
@@ -48,6 +50,7 @@ const BEATS: Record<string, Beat> = {
       {
         label: "Run toward Tarshish",
         detail: "A ship west is as far from this assignment as you know how to go.",
+        cue: "flee",
         account: true,
         consequence:
           "You get up — but not to go. Tarshish is the other direction, away from the face of Jehovah.",
@@ -68,6 +71,7 @@ const BEATS: Record<string, Beat> = {
       {
         label: "Pay the fare and go aboard",
         detail: "Down into the ship, away from Jehovah.",
+        cue: "flee",
         account: true,
         consequence:
           "You pay the fare and board. The coast falls behind. The assignment does not.",
@@ -77,6 +81,7 @@ const BEATS: Record<string, Beat> = {
       {
         label: "Do not pay. Turn back",
         detail: "The ship can sail without you.",
+        cue: "obey",
         consequence:
           "The coins stay in your hand. You point yourself east before the sea ever learns your name.",
         patch: () => ({ turnedAtDock: true }),
@@ -102,6 +107,7 @@ const BEATS: Record<string, Beat> = {
       {
         label: "Carry the warning with a steady heart",
         detail: "Not because the city feels safe. Because the assignment is real.",
+        cue: "obey",
         consequence:
           "You walk. You are done negotiating with a word Jehovah has already spoken.",
         patch: none,
@@ -110,6 +116,7 @@ const BEATS: Record<string, Beat> = {
       {
         label: "Drag your feet",
         detail: "Hope the assignment cools if you arrive late.",
+        cue: "hide",
         consequence:
           "You walk, but slowly, rehearsing reasons he might change his mind before you arrive. The road does not agree. The city gets closer anyway.",
         patch: () => ({ draggedFeet: true }),
@@ -139,6 +146,7 @@ const BEATS: Record<string, Beat> = {
       {
         label: "This time I will go",
         detail: "The beach is behind you. The proclamation is not yours to redesign.",
+        cue: "obey",
         account: true,
         consequence:
           "You get up and go to Nineveh in accord with the word of Jehovah. The second time, you listen.",
@@ -148,6 +156,7 @@ const BEATS: Record<string, Beat> = {
       {
         label: "I will try to run again",
         detail: "As if three days in the fish were a story you could step out of.",
+        cue: "flee",
         consequence: "You set your face toward the coast again.",
         patch: none,
         next: { phase: "blocked", step: 0 },
@@ -166,55 +175,13 @@ const BEATS: Record<string, Beat> = {
       {
         label: "Then I will go — though I am not glad",
         detail: "Gladness was never the thing he asked for.",
+        cue: "obey",
         consequence:
           "You go. The proclamation is still the proclamation. Your mood does not get a vote.",
         patch: () => ({ triedFleeAgain: true }),
         next: { phase: "nineveh", step: 0 },
       },
     ],
-  },
-  spared: {
-    kicker: "Jonah 3:5–10",
-    title: "The city turns back",
-    image: "/art/nineveh.jpg",
-    lines: (story) => [
-      "The men of Nineveh put faith in God. They proclaim a fast and put on sackcloth, from the greatest of them to the least.",
-      "The word reaches the king. He rises from his throne, lays aside his official garment, covers himself with sackcloth, and sits in the ashes. No person and no animal is to taste food. They are to call out to God and turn back, each one from his bad way and from the violence in their hands.",
-      story.contempt > story.compassion
-        ? "They do not turn because your voice was kind. They turn because the proclamation was true. Jehovah sees their works. He feels regret over the calamity, and he does not bring it."
-        : "Jehovah sees their works, that they have turned back from their bad way. He feels regret over the calamity he had spoken of, and he does not bring it.",
-    ],
-    choices: (story) => {
-      const ran = story.boarded || story.turnedAtDock || story.triedFleeAgain;
-      return [
-        {
-          label: "Let them live. That was inside the warning",
-          detail: "A warning he sends is already an offer of mercy.",
-          consequence:
-            "You let the city’s sackcloth be good news. Forty days were never a dare you hoped they would lose.",
-          patch: () => ({ gladForMercy: true }),
-          next: { phase: "plant", step: 0 },
-        },
-        ran
-          ? {
-              label: "This is why I ran",
-              detail: "You knew he was compassionate and merciful, slow to anger and abundant in loyal love.",
-              account: true,
-              consequence:
-                "You say it to Jehovah outright. You fled because you suspected he would feel regret over the calamity. You wanted the warning more than the mercy.",
-              patch: () => ({ gladForMercy: false }),
-              next: { phase: "plant", step: 0 },
-            }
-          : {
-              label: "I still wish the city would fall",
-              detail: "You did the preaching. You do not share the pity.",
-              consequence:
-                "The assignment is finished, and you are not glad. His mercy feels, to you, like a complication.",
-              patch: () => ({ gladForMercy: false }),
-              next: { phase: "plant", step: 0 },
-            },
-      ];
-    },
   },
 };
 
@@ -239,6 +206,7 @@ export function StoryBeat() {
             label: choice.label,
             detail: choice.detail,
             account: choice.account,
+            cue: choice.cue,
             onClick: () => choose(choice.patch, choice.consequence, choice.next),
           }))}
         />

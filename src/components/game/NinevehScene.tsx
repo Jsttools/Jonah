@@ -1,3 +1,4 @@
+import { Crown, MessageSquare, PawPrint, Users } from "lucide-react";
 import { useState } from "react";
 import { Label } from "@/components/game/text";
 import { useStory } from "@/components/game/story-context";
@@ -6,6 +7,7 @@ import {
   Consequence,
   ContinueButton,
   HeardMeter,
+  Narrate,
   Prose,
   Quote,
   SceneFrame,
@@ -149,6 +151,7 @@ export function NinevehScene() {
                     {
                       label: "Speak it as he did",
                       detail: "Forty days more, and Nineveh will be overthrown.",
+                      cue: "truth",
                       account: true,
                       onClick: () => setProgress(3),
                     },
@@ -157,6 +160,7 @@ export function NinevehScene() {
                           {
                             label: "Leave the forty days out",
                             detail: "Say only that God is patient, and keep the judgment in your pocket.",
+                            cue: "hide" as const,
                             onClick: withhold,
                           },
                         ]
@@ -175,8 +179,11 @@ export function NinevehScene() {
                       type="button"
                       disabled={used}
                       onClick={() => tap(partIndex)}
-                      className="min-h-12 rounded-card border border-sand/30 bg-sea px-4 py-3 text-left text-base font-medium text-foam disabled:opacity-40"
+                      className="flex min-h-12 items-center gap-3 rounded-card border border-sand/30 bg-sea px-3 py-3 text-left text-base font-medium text-foam disabled:opacity-40"
                     >
+                      <span className="grid size-11 shrink-0 place-items-center rounded-full border border-gold text-gold" aria-hidden>
+                        <MessageSquare className="size-5" />
+                      </span>
                       <Label>{PARTS[partIndex]}</Label>
                     </button>
                   );
@@ -192,6 +199,7 @@ export function NinevehScene() {
                     {
                       label: "Leave the forty days out",
                       detail: "Say only that God is patient, and keep the judgment in your pocket.",
+                      cue: "hide",
                       onClick: withhold,
                     },
                   ]}
@@ -208,11 +216,13 @@ export function NinevehScene() {
                   {
                     label: "Give them a reason to turn",
                     detail: "Turn back from the violence in your hands.",
+                    cue: "mercy",
                     onClick: speakConcern,
                   },
                   {
                     label: "Stop there, and nothing kind",
                     detail: "You do not tell them mercy is even possible.",
+                    cue: "anger",
                     account: true,
                     onClick: speakContempt,
                   },
@@ -221,6 +231,104 @@ export function NinevehScene() {
             </div>
           )}
         </>
+      )}
+    </SceneFrame>
+  );
+}
+
+const SIGNS = [
+  {
+    icon: Users,
+    title: "The people",
+    text: "They put faith in God, proclaim a fast, and put on sackcloth, from the greatest of them to the least.",
+  },
+  {
+    icon: Crown,
+    title: "The king",
+    text: "He rises from his throne, lays aside his official garment, covers himself with sackcloth, and sits in the ashes.",
+  },
+  {
+    icon: PawPrint,
+    title: "The animals",
+    text: "No person and no animal tastes food. They call out to God and turn back from the violence in their hands.",
+  },
+];
+
+export function CityTurns() {
+  const { story, choose, advance } = useStory();
+  const ran = story.boarded || story.turnedAtDock || story.triedFleeAgain;
+  const mercy =
+    story.contempt > story.compassion
+      ? "They do not turn because your voice was kind. They turn because the proclamation was true. Jehovah sees their works. He feels regret over the calamity, and he does not bring it."
+      : "Jehovah sees their works, that they have turned back from their bad way. He feels regret over the calamity he had spoken of, and he does not bring it.";
+
+  return (
+    <SceneFrame kicker="Jonah 3:5–10" title="The city turns back" image="/art/nineveh.jpg">
+      <Narrate text={SIGNS.map((sign) => `${sign.title}. ${sign.text}`).join(" ")} />
+      <ul className="flex flex-col gap-3">
+        {SIGNS.map((sign) => (
+          <li key={sign.title} className="flex items-start gap-3 rounded-card border border-sand/25 bg-deep px-3 py-3">
+            <span className="grid size-11 shrink-0 place-items-center rounded-full border border-gold text-gold" aria-hidden>
+              <sign.icon className="size-5" />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-sm font-medium text-gold">
+                <Label>{sign.title}</Label>
+              </span>
+              <span className="mt-1 block text-sm leading-relaxed text-foam">
+                <Label>{sign.text}</Label>
+              </span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <Prose lines={[mercy]} />
+      {story.awaiting ? (
+        <>
+          <Consequence text={story.consequence} />
+          <ContinueButton label="East of the city" tone="mercy" onClick={advance} />
+        </>
+      ) : (
+        <ChoiceStack
+          tone="mercy"
+          choices={[
+            {
+              label: "Let them live. That was inside the warning",
+              detail: "A warning he sends is already an offer of mercy.",
+              cue: "mercy",
+              onClick: () =>
+                choose(
+                  () => ({ gladForMercy: true }),
+                  "You let the city’s sackcloth be good news. Forty days were never a dare you hoped they would lose.",
+                  { phase: "plant", step: 0 },
+                ),
+            },
+            ran
+              ? {
+                  label: "This is why I ran",
+                  detail: "You knew he was compassionate and merciful, slow to anger and abundant in loyal love.",
+                  cue: "anger",
+                  account: true,
+                  onClick: () =>
+                    choose(
+                      () => ({ gladForMercy: false }),
+                      "You say it to Jehovah outright. You fled because you suspected he would feel regret over the calamity. You wanted the warning more than the mercy.",
+                      { phase: "plant", step: 0 },
+                    ),
+                }
+              : {
+                  label: "I still wish the city would fall",
+                  detail: "You did the preaching. You do not share the pity.",
+                  cue: "anger",
+                  onClick: () =>
+                    choose(
+                      () => ({ gladForMercy: false }),
+                      "The assignment is finished, and you are not glad. His mercy feels, to you, like a complication.",
+                      { phase: "plant", step: 0 },
+                    ),
+                },
+          ]}
+        />
       )}
     </SceneFrame>
   );

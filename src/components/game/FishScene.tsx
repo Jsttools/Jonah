@@ -182,12 +182,14 @@ export function FishScene() {
             {
               label: day.humble.label,
               detail: day.humble.detail,
+              cue: "pray",
               account: true,
               onClick: () => pick("humble"),
             },
             {
               label: day.bitter.label,
               detail: day.bitter.detail,
+              cue: "anger",
               onClick: () => pick("bitter"),
             },
           ]}
