@@ -1,5 +1,6 @@
 import { Label, ReadAloud } from "@/components/game/text";
 import { useStory } from "@/components/game/story-context";
+import { TYPE_MAX, TYPE_MIN, applyTypeStep, useTypeStep } from "@/game/type-size";
 
 export function LearnScreen({
   onInfo,
@@ -11,11 +12,35 @@ export function LearnScreen({
   onGuide: () => void;
 }) {
   const { hydrated, hasSave, resume } = useStory();
+  const typeStep = useTypeStep();
 
   return (
     <div className="h-dvh overflow-y-auto bg-abyss text-foam">
       <div className="mx-auto flex min-h-full w-full max-w-lg flex-col px-4 pt-4 pb-8">
-        <div className="flex justify-end">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-medium text-sand">
+              <Label>Text</Label>
+            </span>
+            <button
+              type="button"
+              className="type-btn"
+              aria-label="Smaller text"
+              disabled={typeStep <= TYPE_MIN}
+              onClick={() => applyTypeStep(typeStep - 1)}
+            >
+              -A
+            </button>
+            <button
+              type="button"
+              className="type-btn"
+              aria-label="Larger text"
+              disabled={typeStep >= TYPE_MAX}
+              onClick={() => applyTypeStep(typeStep + 1)}
+            >
+              +A
+            </button>
+          </div>
           <button
             type="button"
             onClick={onInfo}
