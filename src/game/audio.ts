@@ -1,0 +1,98 @@
+type Tone = "soft" | "storm" | "deep" | "mercy";
+
+let ctx: AudioContext | null = null;
+
+function context(): AudioContext | null {
+  if (typeof window === "undefined") return null;
+  const Ctor =
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!Ctor) return null;
+  if (!ctx) ctx = new Ctor();
+  return ctx;
+}
+
+export function unlockAudio(): void {
+  const audio = context();
+  if (audio && audio.state === "suspended") void audio.resume();
+}
+
+export function bindAudioVisibility(): () => void {
+  const onVis = () => {
+    if (document.visibilityState === "visible") unlockAudio();
+  };
+  document.addEventListener("visibilitychange", onVis);
+  return () => document.removeEventListener("visibilitychange", onVis);
+}
+
+const TONES: Record<Tone, { freq: number; dur: number }> = {
+  soft: { freq: 392, dur: 0.16 },
+  storm: { freq: 130, dur: 0.32 },
+  deep: { freq: 174, dur: 0.36 },
+  mercy: { freq: 494, dur: 0.28 },
+};
+
+export function playTone(kind: Tone, muted: boolean): void {
+  if (muted) return;
+  const audio = context();
+  if (!audio) return;
+  const { freq, dur } = TONES[kind];
+  const now = audio.currentTime;
+  const osc = audio.createOscillator();
+  const gain = audio.createGain();
+  osc.type = "sine";
+  osc.frequency.setValueAtTime(freq, now);
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(0.04, now + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+  osc.connect(gain);
+  gain.connect(audio.destination);
+  osc.start(now);
+  osc.stop(now + dur + 0.02);
+}
+
+type Rumble = {
+  osc: OscillatorNode;
+  osc2: OscillatorNode;
+  gain: GainNode;
+};
+
+let rumble: Rumble | null = null;
+
+export function startRumble(muted: boolean): void {
+  stopRumble();
+  if (muted) return;
+  const audio = context();
+  if (!audio) return;
+  const osc = audio.createOscillator();
+  const osc2 = audio.createOscillator();
+  const filter = audio.createBiquadFilter();
+  const gain = audio.createGain();
+  osc.type = "sine";
+  osc2.type = "triangle";
+  osc.frequency.setValueAtTime(46, audio.currentTime);
+  osc2.frequency.setValueAtTime(53, audio.currentTime);
+  filter.type = "lowpass";
+  filter.frequency.setValueAtTime(160, audio.currentTime);
+  gain.gain.setValueAtTime(0.0001, audio.currentTime);
+  gain.gain.setTargetAtTime(0.02, audio.currentTime, 0.08);
+  osc.connect(filter);
+  osc2.connect(filter);
+  filter.connect(gain);
+  gain.connect(audio.destination);
+  osc.start();
+  osc2.start();
+  rumble = { osc, osc2, gain };
+}
+
+export function stopRumble(): void {
+  const audio = ctx;
+  const nodes = rumble;
+  rumble = null;
+  if (!audio || !nodes) return;
+  const now = audio.currentTime;
+  nodes.gain.gain.cancelScheduledValues(now);
+  nodes.gain.gain.setTargetAtTime(0.0001, now, 0.04);
+  nodes.osc.stop(now + 0.2);
+  nodes.osc2.stop(now + 0.2);
+}

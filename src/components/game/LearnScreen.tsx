@@ -1,0 +1,57 @@
+import { Label } from "@/components/game/text";
+import { useStory } from "@/components/game/story-context";
+
+export function LearnScreen({ onInfo, onOpen }: { onInfo: () => void; onOpen: () => void }) {
+  const { hydrated, hasSave, resume } = useStory();
+
+  return (
+    <div className="h-dvh overflow-y-auto bg-abyss text-foam">
+      <div className="mx-auto flex min-h-full w-full max-w-lg flex-col px-4 pt-4 pb-8">
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={onInfo}
+            className="min-h-11 rounded-full border border-sand/40 px-4 text-sm font-medium text-sand"
+          >
+            <Label>Info/Language</Label>
+          </button>
+        </div>
+        <div className="relative mt-3 h-52 overflow-hidden rounded-card bg-sea">
+          <img src="/art/title.jpg" alt="" className="size-full object-cover object-center" />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-abyss via-transparent to-transparent" />
+        </div>
+        <p className="mt-4 text-sm text-sand">Book of Jonah</p>
+        <h1 className="font-display text-4xl leading-tight text-foam">
+          <Label>Learn from Jonah</Label>
+        </h1>
+        <p className="mt-2 text-sm leading-relaxed text-muted">
+          <Label>
+            A short account of a prophet who ran, and of a city that turned back. Jehovah’s mercy is wider than the flight.
+          </Label>
+        </p>
+        <div className="mt-6 flex flex-col gap-3">
+          <button
+            type="button"
+            disabled={!hydrated}
+            onClick={onOpen}
+            className="min-h-12 rounded-card bg-gold px-4 py-3 text-base font-medium text-ink disabled:opacity-60"
+          >
+            <Label>Open the account</Label>
+          </button>
+          {hydrated && hasSave && (
+            <button
+              type="button"
+              onClick={() => {
+                resume();
+                onOpen();
+              }}
+              className="min-h-12 rounded-card border border-sand/40 px-4 py-3 text-base font-medium text-foam"
+            >
+              <Label>Continue where you left off</Label>
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

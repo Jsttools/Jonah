@@ -1,0 +1,10 @@
+node_modules
+.grok
+.tanstack
+screenshots
+artifacts
+.vercel
+dist
+dist-pages
+*.log
+.node_modules.lock

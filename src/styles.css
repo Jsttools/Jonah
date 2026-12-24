@@ -1,0 +1,184 @@
+@import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,520;9..144,640&family=Outfit:wght@400;500;600&display=swap");
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Outfit", system-ui, sans-serif;
+  --font-display: "Fraunces", Georgia, serif;
+  --color-abyss: #07141a;
+  --color-deep: #0b1c27;
+  --color-sea: #143044;
+  --color-foam: #f7f1e6;
+  --color-sand: #e7d3b0;
+  --color-muted: #dccbb6;
+  --color-gold: #c8963e;
+  --color-clay: #c45c26;
+  --color-clay-dark: #8c3d14;
+  --color-ink: #1b1612;
+  --radius-card: 1.15rem;
+}
+
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  html,
+  body {
+    background: var(--color-abyss);
+    color: var(--color-foam);
+  }
+}
+
+@keyframes sea-heel {
+  0%,
+  100% {
+    transform: rotate(-1.5deg);
+  }
+  50% {
+    transform: rotate(2deg);
+  }
+}
+
+.sea-heel {
+  animation: sea-heel 3.1s ease-in-out infinite;
+  transform-origin: 50% 80%;
+}
+
+.sea-heel-hard {
+  animation-duration: 1.35s;
+}
+
+@keyframes miss {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-5px);
+  }
+  75% {
+    transform: translateX(5px);
+  }
+}
+
+@keyframes lamp-flicker {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.72;
+  }
+}
+
+.lamp-live {
+  animation: lamp-flicker 2.4s ease-in-out infinite;
+}
+
+img.withered-plate {
+  filter: grayscale(0.72) sepia(0.28) brightness(0.82);
+}
+
+.miss-shake {
+  animation: miss 0.28s ease;
+}
+
+.type-btn {
+  min-height: 44px;
+  min-width: 44px;
+  border-radius: 999px;
+  border: 1px solid var(--color-gold);
+  background: color-mix(in srgb, var(--color-abyss) 72%, transparent);
+  color: var(--color-sand);
+  padding: 0.35rem 0.7rem;
+  font-weight: 700;
+}
+
+.type-btn:disabled {
+  opacity: 0.35;
+}
+
+.lang-select {
+  min-height: 48px;
+  width: 100%;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--color-sand) 35%, transparent);
+  background: var(--color-deep);
+  color: var(--color-foam);
+  padding: 0.7rem 1rem;
+  font: inherit;
+}
+
+.a11y-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 52px;
+  padding: 0.7rem 0.9rem;
+  border-radius: 0.9rem;
+  border: 1px solid color-mix(in srgb, var(--color-sand) 30%, transparent);
+  background: var(--color-deep);
+  color: var(--color-foam);
+  text-align: left;
+}
+
+.a11y-pill {
+  flex: none;
+  min-width: 3.2rem;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--color-sand) 35%, transparent);
+  text-align: center;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.a11y-pill.on {
+  background: var(--color-gold);
+  color: var(--color-ink);
+  border-color: var(--color-gold);
+}
+
+html.a11y-contrast {
+  --color-abyss: #000000;
+  --color-deep: #101010;
+  --color-sea: #1a1a1a;
+  --color-foam: #fff8e7;
+  --color-sand: #ffe7b0;
+  --color-muted: #ffe7b0;
+  --color-gold: #ffd24a;
+  --color-clay: #ff5c4d;
+  --color-ink: #000000;
+}
+
+html.a11y-targets button,
+html.a11y-targets [role="button"],
+html.a11y-targets .lang-select,
+html.a11y-targets .type-btn,
+html.a11y-targets .a11y-row {
+  min-height: 60px;
+  font-size: 1.05rem;
+}
+
+html.a11y-checks [role="meter"] {
+  outline: 2px solid var(--color-foam);
+  outline-offset: 2px;
+}
+
+html.a11y-checks .lamp-live::after {
+  content: " ✓";
+  color: var(--color-gold);
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sea-heel,
+  .lamp-live,
+  .miss-shake {
+    animation: none;
+  }
+}
