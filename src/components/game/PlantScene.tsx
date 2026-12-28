@@ -5,7 +5,7 @@ const PLANT_QUOTE =
   "You felt sorry for the bottle-gourd plant, which you did not toil upon or make get big, which proved to be a mere growth of a night and perished as a mere growth of a night. Ought I not to feel sorry for Nineveh the great city, in which there exist more than one hundred and twenty thousand men who do not at all know the difference between their right hand and their left, besides many domestic animals?";
 
 export function PlantScene() {
-  const { story, choose, advance, commit } = useStory();
+  const { story, choose, commit } = useStory();
   const withered = story.step >= 2;
 
   if (story.step <= 0) {
@@ -24,13 +24,8 @@ export function PlantScene() {
                 ]
           }
         />
-        {story.awaiting ? (
-          <>
-            <Consequence text={story.consequence} />
-            <ContinueButton label="Night comes" onClick={advance} />
-          </>
-        ) : (
-          <ChoiceStack
+        {story.consequence ? <Consequence text={story.consequence} /> : null}
+        <ChoiceStack
             choices={[
               {
                 label: "Stay and watch",
@@ -46,7 +41,6 @@ export function PlantScene() {
               },
             ]}
           />
-        )}
       </SceneFrame>
     );
   }
@@ -62,13 +56,8 @@ export function PlantScene() {
               : "You rejoice greatly over the plant — more openly than you rejoiced over a spared city.",
           ]}
         />
-        {story.awaiting ? (
-          <>
-            <Consequence text={story.consequence} />
-            <ContinueButton label="Dawn" onClick={advance} />
-          </>
-        ) : (
-          <ChoiceStack
+        {story.consequence ? <Consequence text={story.consequence} /> : null}
+        <ChoiceStack
             choices={[
               {
                 label: "Rest in the shade",
@@ -84,7 +73,6 @@ export function PlantScene() {
               },
             ]}
           />
-        )}
       </SceneFrame>
     );
   }
@@ -103,13 +91,8 @@ export function PlantScene() {
             "When the sun shines, God sends a scorching east wind. The sun beats on your head until you grow faint. You ask that you might die. It is better, you say, to die than to live.",
           ]}
         />
-        {story.awaiting ? (
-          <>
-            <Consequence text={story.consequence} />
-            <ContinueButton label="He asks about the plant" onClick={advance} />
-          </>
-        ) : (
-          <ChoiceStack
+        {story.consequence ? <Consequence text={story.consequence} /> : null}
+        <ChoiceStack
             choices={[
               {
                 label: "The shade is gone",
@@ -125,7 +108,6 @@ export function PlantScene() {
               },
             ]}
           />
-        )}
       </SceneFrame>
     );
   }
@@ -140,13 +122,8 @@ export function PlantScene() {
       >
         <Prose lines={["God asks: “Is it right for you to be so angry over the bottle-gourd plant?”"]} />
         <Quote text={PLANT_QUOTE} cite="Jonah 4:10, 11" />
-        {story.awaiting ? (
-          <>
-            <Consequence text={story.consequence} />
-            <ContinueButton label="Hear it once more" tone="mercy" onClick={advance} />
-          </>
-        ) : (
-          <ChoiceStack
+        {story.consequence ? <Consequence text={story.consequence} /> : null}
+        <ChoiceStack
             tone="mercy"
             choices={[
               {
@@ -174,12 +151,11 @@ export function PlantScene() {
               },
             ]}
           />
-        )}
       </SceneFrame>
     );
   }
 
-  if (story.step === 4 && story.plantAnswer === "still-angry" && !story.awaiting) {
+  if (story.step === 4 && story.plantAnswer === "still-angry") {
     return (
       <SceneFrame
         kicker="Jonah 4:11"
@@ -187,6 +163,7 @@ export function PlantScene() {
         image="/art/plant.jpg"
         imageClass="withered-plate"
       >
+        {story.consequence ? <Consequence text={story.consequence} /> : null}
         <Prose
           lines={
             story.guided
@@ -253,37 +230,25 @@ export function PlantScene() {
 
   return (
     <SceneFrame kicker="Jonah 4:11" title="People outweigh a plant" image="/art/plant.jpg" imageClass="withered-plate">
-      {story.awaiting ? (
-        <>
-          <Consequence text={story.consequence} />
-          <ContinueButton
-            label="See how your account ends"
-            tone="mercy"
-            onClick={() => commit(() => ({}), { phase: "ending", step: 0 })}
-          />
-        </>
-      ) : (
-        <>
-          <Prose
-            lines={
-              story.plantAnswer === "still-angry"
-                ? [
-                    "You will not share the pity. Nineveh stands anyway — people who do not know their right hand from their left, and their animals.",
-                    "His question does not close just because you refuse it.",
-                  ]
-                : [
-                    "You felt sorry for a bottle-gourd you did not work for, which grew in a night and died in a night.",
-                    "He feels sorry for Nineveh. The assignment was never only a threat. It was mercy, wearing a warning.",
-                  ]
-            }
-          />
-          <ContinueButton
-            label="See how your account ends"
-            tone="mercy"
-            onClick={() => commit(() => ({}), { phase: "ending", step: 0 })}
-          />
-        </>
-      )}
+      {story.consequence ? <Consequence text={story.consequence} /> : null}
+      <Prose
+        lines={
+          story.plantAnswer === "still-angry"
+            ? [
+                "You will not share the pity. Nineveh stands anyway — people who do not know their right hand from their left, and their animals.",
+                "His question does not close just because you refuse it.",
+              ]
+            : [
+                "You felt sorry for a bottle-gourd you did not work for, which grew in a night and died in a night.",
+                "He feels sorry for Nineveh. The assignment was never only a threat. It was mercy, wearing a warning.",
+              ]
+        }
+      />
+      <ContinueButton
+        label="See how your account ends"
+        tone="mercy"
+        onClick={() => commit(() => ({}), { phase: "ending", step: 0 })}
+      />
     </SceneFrame>
   );
 }

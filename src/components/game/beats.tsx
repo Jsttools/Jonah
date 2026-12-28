@@ -1,7 +1,7 @@
 import type { Dest, Story } from "@/game/types";
 import { humbleCount, bitterCount } from "@/game/types";
 import { useStory } from "@/components/game/story-context";
-import { ChoiceStack, Consequence, ContinueButton, Prose, Quote, SceneFrame, type Cue } from "@/components/game/ui";
+import { ChoiceStack, Consequence, Prose, Quote, SceneFrame, type Cue } from "@/components/game/ui";
 
 type Choice = {
   label: string;
@@ -186,31 +186,25 @@ const BEATS: Record<string, Beat> = {
 };
 
 export function StoryBeat() {
-  const { story, choose, advance } = useStory();
+  const { story, choose } = useStory();
   const beat = BEATS[story.phase];
   if (!beat) return null;
   const choices = beat.choices(story);
 
   return (
     <SceneFrame kicker={beat.kicker} title={beat.title} image={beat.image}>
+      {story.consequence ? <Consequence text={story.consequence} /> : null}
       <Prose lines={beat.lines(story)} />
       {beat.quote && <Quote text={beat.quote.text} cite={beat.quote.cite} />}
-      {story.awaiting ? (
-        <>
-          <Consequence text={story.consequence} />
-          <ContinueButton label="Continue" onClick={advance} />
-        </>
-      ) : (
-        <ChoiceStack
-          choices={choices.map((choice) => ({
-            label: choice.label,
-            detail: choice.detail,
-            account: choice.account,
-            cue: choice.cue,
-            onClick: () => choose(choice.patch, choice.consequence, choice.next),
-          }))}
-        />
-      )}
+      <ChoiceStack
+        choices={choices.map((choice) => ({
+          label: choice.label,
+          detail: choice.detail,
+          account: choice.account,
+          cue: choice.cue,
+          onClick: () => choose(choice.patch, choice.consequence, choice.next),
+        }))}
+      />
     </SceneFrame>
   );
 }

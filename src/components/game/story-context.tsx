@@ -28,11 +28,21 @@ type StoryApi = {
 
 const StoryContext = createContext<StoryApi | null>(null);
 
+function settle(story: Story): Story {
+  if (!story.awaiting || story.pendingPhase === "title") return { ...story, awaiting: false };
+  return {
+    ...story,
+    awaiting: false,
+    phase: story.pendingPhase,
+    step: story.pendingStep,
+  };
+}
+
 function readSave(): Story | null {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return null;
-    const story = sanitize(JSON.parse(raw));
+    const story = settle(sanitize(JSON.parse(raw)));
     if (story.phase === "title") return null;
     return story;
   } catch {
@@ -82,8 +92,10 @@ export function StoryProvider({ children }: { children: ReactNode }) {
         setStory((current) => ({
           ...current,
           ...patch(current),
-          awaiting: true,
+          awaiting: false,
           consequence,
+          phase: next.phase,
+          step: next.step,
           pendingPhase: next.phase,
           pendingStep: next.step,
         })),

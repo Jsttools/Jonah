@@ -42,8 +42,8 @@ function seaLine(story: Story): string {
   if (story.slept) parts.push("You slept in the hold while they fought the wind.");
   else if (story.helpedSailors) parts.push("You threw cargo and bailed with the crew. The wind did not care.");
   else parts.push("You stayed on deck, and the sea still came over the side. Managing it was never going to calm it.");
-  if (story.confessedEarly) parts.push("You told them you feared Jehovah before the lot had to drag it out of you.");
-  else parts.push("The truth waited until hiding ran out of room.");
+  if (story.confessedEarly) parts.push("When the lot fell on you, you told them you feared Jehovah.");
+  else parts.push("The lot found you, and you still tried to say as little as you could.");
   parts.push(
     story.volunteeredSea
       ? "You asked them to throw you into the sea."
@@ -118,7 +118,7 @@ function paragraphs(story: Story, id: EndingId): string[] {
     }
     const cost: string[] = [];
     if (story.slept) cost.push("you slept while the crew fought a storm that had your name on it");
-    if (!story.confessedEarly) cost.push("the truth came late, after more of the ship had gone into the sea");
+    if (!story.confessedEarly) cost.push("you tried to keep silent after the lot had already fallen on you");
     if (story.triedFleeAgain) cost.push("even the shore was not enough to stop you trying to run a second time");
     if (bitterCount(story) > humbleCount(story)) cost.push("the prayer in the fish stayed mostly bitter");
     if (story.contempt > story.compassion) cost.push("Nineveh heard the overthrow in a voice that did not want them spared");

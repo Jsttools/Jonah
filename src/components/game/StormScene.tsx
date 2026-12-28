@@ -6,7 +6,6 @@ import { useStory } from "@/components/game/story-context";
 import {
   ChoiceStack,
   Consequence,
-  ContinueButton,
   Prose,
   Quote,
   SceneFrame,
@@ -32,9 +31,10 @@ const CRATES = [
 ];
 
 function StormAsJonah() {
-  const { choose } = useStory();
+  const { story, choose } = useStory();
   return (
     <SceneFrame kicker="Jonah 1:4, 5" title="He goes down and sleeps" image="/art/storm.jpg" frameClass="sea-heel">
+      {story.consequence ? <Consequence text={story.consequence} /> : null}
       <SeaMeter value={72} />
       <Prose
         lines={[
@@ -200,6 +200,7 @@ function StormManage() {
         </>
       }
     >
+      {story.consequence ? <Consequence text={story.consequence} /> : null}
       <SeaMeter value={Math.round(water)} />
       <Prose
         lines={[
@@ -239,6 +240,114 @@ function StormManage() {
   );
 }
 
+function StormLot() {
+  const { story, choose } = useStory();
+  const [cast, setCast] = useState<"ready" | "falling" | "fallen">("ready");
+
+  useEffect(() => {
+    if (cast !== "falling") return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const id = window.setTimeout(() => setCast("fallen"), reduce ? 0 : 700);
+    return () => window.clearTimeout(id);
+  }, [cast]);
+
+  const lots = [
+    { name: "A mariner", hit: false },
+    { name: "The captain", hit: false },
+    { name: "Jonah", hit: true },
+  ];
+
+  return (
+    <SceneFrame kicker="Jonah 1:6, 7" title="Cast the lots" image="/art/storm.jpg" frameClass="sea-heel">
+      {story.consequence ? <Consequence text={story.consequence} /> : null}
+      <SeaMeter value={82} />
+      <Prose
+        lines={
+          story.slept
+            ? [
+                "The ship captain finds you in the hold. “Why are you sleeping? Get up, call out to your god! Perhaps the true God will show his concern for us, and we will not perish.”",
+                "Then they say to one another: come, let us cast lots, so that we may know on whose account this calamity has come.",
+              ]
+            : [
+                "The captain has you by the arm. “Call out to your god. Perhaps we will not perish.”",
+                "Then they say: come, let us cast lots, so that we may know on whose account this calamity has come.",
+              ]
+        }
+      />
+      <div className="grid grid-cols-3 gap-2" aria-live="polite">
+        {lots.map((lot) => {
+          const fallen = cast === "fallen";
+          const show = fallen ? lot.name : "A lot";
+          const mark = fallen && lot.hit;
+          return (
+            <div
+              key={lot.name}
+              className={`${cast !== "ready" ? "lot-fall" : ""} grid min-h-16 place-items-center rounded-card border px-2 py-3 text-center text-sm font-medium ${
+                mark ? "border-gold bg-gold text-ink" : "border-sand/30 bg-sea text-sand"
+              } ${fallen && !lot.hit ? "opacity-40" : ""}`}
+            >
+              <Label>{show}</Label>
+            </div>
+          );
+        })}
+      </div>
+      {cast === "ready" ? (
+        <button
+          type="button"
+          onClick={() => {
+            unlockAudio();
+            playTone("storm", story.muted);
+            setCast("falling");
+          }}
+          className="min-h-12 w-full rounded-card bg-gold px-4 py-3 text-base font-medium text-ink"
+        >
+          <Label>Cast the lots</Label>
+        </button>
+      ) : null}
+      {cast === "falling" ? (
+        <p className="text-sm text-sand">
+          <Label>The lots are falling.</Label>
+        </p>
+      ) : null}
+      {cast === "fallen" ? (
+        <>
+          <p className="text-base text-foam">
+            <Label>The lot falls on you.</Label>
+          </p>
+          <ChoiceStack
+            tone="storm"
+            choices={[
+              {
+                label: "“I am a Hebrew”",
+                detail: "You fear Jehovah, the God of the heavens, who made the sea and the dry land.",
+                cue: "truth",
+                account: true,
+                onClick: () =>
+                  choose(
+                    () => ({ confessedLate: true, confessedEarly: true }),
+                    "The men become even more afraid. They have learned you are running from the assignment of the God who made this sea.",
+                    { phase: "storm", step: 3 },
+                  ),
+              },
+              {
+                label: "Say as little as you can",
+                detail: "The lot already knows. Your silence will not uncast it.",
+                cue: "hide",
+                onClick: () =>
+                  choose(
+                    () => ({ confessedLate: true }),
+                    "The sea grows more stormy around a silence. Hiding runs out of room. You tell them at last: you are a Hebrew, running from Jehovah.",
+                    { phase: "storm", step: 3 },
+                  ),
+              },
+            ]}
+          />
+        </>
+      ) : null}
+    </SceneFrame>
+  );
+}
+
 function stepBody(story: Story): {
   title: string;
   kicker: string;
@@ -248,43 +357,6 @@ function stepBody(story: Story): {
   calm: boolean;
   choices: StormChoice[];
 } {
-  if (story.step === 1) {
-    return {
-      kicker: "Jonah 1:6",
-      title: story.slept ? "Why are you sleeping?" : "Call on your God",
-      meter: story.slept ? 76 : 68,
-      calm: false,
-      lines: story.slept
-        ? [
-            "The ship captain finds you in the hold.",
-            "“Why are you sleeping? Get up, call out to your god! Perhaps the true God will show his concern for us, and we will not perish.”",
-          ]
-        : [
-            "The captain seizes your arm between waves. Lots are already in someone’s hand.",
-            "“Call out to your god. Perhaps we will not perish.”",
-          ],
-      choices: [
-        {
-          label: "Tell them the truth now",
-          detail: "You fear Jehovah, who made the sea and the dry land — and you are running.",
-          cue: "truth",
-          consequence:
-            "You tell them before the lot has to. Their fear changes. It is no longer only the storm. It is the God who made it.",
-          patch: () => ({ confessedEarly: true }),
-          next: { phase: "storm", step: 3 },
-        },
-        {
-          label: "Say nothing yet",
-          detail: "Maybe the wind will spend itself.",
-          cue: "hide",
-          account: true,
-          consequence: "You keep the assignment in your mouth. The sea does not keep the secret with you.",
-          patch: () => ({}),
-          next: { phase: "storm", step: 2 },
-        },
-      ],
-    };
-  }
   if (story.step === 2) {
     return {
       kicker: "Jonah 1:7–10",
@@ -303,7 +375,7 @@ function stepBody(story: Story): {
           account: true,
           consequence:
             "The men become even more afraid. They have learned you are running from the assignment of the God who made this sea.",
-          patch: () => ({ confessedLate: true }),
+          patch: () => ({ confessedLate: true, confessedEarly: true }),
           next: { phase: "storm", step: 3 },
         },
         {
@@ -403,18 +475,10 @@ function stepBody(story: Story): {
 }
 
 export function StormScene() {
-  const { story, choose, advance } = useStory();
+  const { story, choose } = useStory();
 
-  if (story.step === 0 && !story.awaiting) return story.guided ? <StormAsJonah /> : <StormManage />;
-
-  if (story.step === 0 && story.awaiting) {
-    return (
-      <SceneFrame kicker="Jonah 1:5" title="The wind does not spend itself" image="/art/storm.jpg" frameClass="sea-heel">
-        <Consequence text={story.consequence} />
-        <ContinueButton label="The captain reaches you" tone="storm" onClick={advance} />
-      </SceneFrame>
-    );
-  }
+  if (story.step === 0) return story.guided ? <StormAsJonah /> : <StormManage />;
+  if (story.step === 1) return <StormLot />;
 
   const step = stepBody(story);
   const heel = step.calm ? "" : step.meter > 80 ? "sea-heel sea-heel-hard" : "sea-heel";
@@ -426,26 +490,20 @@ export function StormScene() {
       image={story.step >= 5 ? "/art/fish.jpg" : "/art/storm.jpg"}
       frameClass={story.step >= 5 ? "" : heel}
     >
+      {story.consequence ? <Consequence text={story.consequence} /> : null}
       <SeaMeter value={step.meter} calm={step.calm} />
       <Prose lines={step.lines} />
       {step.quote && <Quote text={step.quote.text} cite={step.quote.cite} />}
-      {story.awaiting ? (
-        <>
-          <Consequence text={story.consequence} />
-          <ContinueButton label="Continue" tone="storm" onClick={advance} />
-        </>
-      ) : (
-        <ChoiceStack
-          tone="storm"
-          choices={step.choices.map((choice) => ({
-            label: choice.label,
-            detail: choice.detail,
-            account: choice.account,
-            cue: choice.cue,
-            onClick: () => choose(choice.patch, choice.consequence, choice.next),
-          }))}
-        />
-      )}
+      <ChoiceStack
+        tone="storm"
+        choices={step.choices.map((choice) => ({
+          label: choice.label,
+          detail: choice.detail,
+          account: choice.account,
+          cue: choice.cue,
+          onClick: () => choose(choice.patch, choice.consequence, choice.next),
+        }))}
+      />
     </SceneFrame>
   );
 }

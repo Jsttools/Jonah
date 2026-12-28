@@ -175,10 +175,39 @@ html.a11y-checks .lamp-live::after {
   font-weight: 800;
 }
 
+@keyframes lot-fall {
+  0% {
+    transform: translateY(-16px) rotate(-10deg);
+    opacity: 0.35;
+  }
+  100% {
+    transform: translateY(0) rotate(0);
+    opacity: 1;
+  }
+}
+
+.lot-fall {
+  animation: lot-fall 0.7s ease;
+}
+
+.listener {
+  transition: transform 0.35s ease, opacity 0.35s ease;
+}
+
+.listener-aside {
+  transform: translateX(14px) rotate(8deg);
+  opacity: 0.55;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sea-heel,
   .lamp-live,
-  .miss-shake {
+  .miss-shake,
+  .lot-fall {
     animation: none;
+  }
+
+  .listener {
+    transition: none;
   }
 }

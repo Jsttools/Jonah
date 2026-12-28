@@ -97,13 +97,13 @@ function Lamps({ days }: { days: PrayerLine[] }) {
 }
 
 export function FishScene() {
-  const { story, choose, advance, commit } = useStory();
+  const { story, choose, commit } = useStory();
   const dayIndex = story.step;
   const hopeRef = useRef(72);
   const [hope, setHope] = useState(72);
 
   useEffect(() => {
-    if (story.awaiting || dayIndex >= 3) return;
+    if (dayIndex >= 3) return;
     let raf = 0;
     let last = performance.now();
     let acc = 0;
@@ -120,12 +120,13 @@ export function FishScene() {
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [story.awaiting, dayIndex]);
+  }, [dayIndex]);
 
   if (dayIndex >= 3) {
     const humble = story.prayerDays.filter((day) => day === "humble").length;
     return (
       <SceneFrame kicker="Jonah 2:9, 10" title="He commands the fish" image="/art/fish.jpg">
+        {story.consequence ? <Consequence text={story.consequence} /> : null}
         <Lamps days={story.prayerDays} />
         <HopeMeter value={hope} />
         <Prose
@@ -167,16 +168,11 @@ export function FishScene() {
 
   return (
     <SceneFrame kicker={`Inside the fish · day ${dayIndex + 1} of 3`} title={day.title} image="/art/fish.jpg">
+      {story.consequence ? <Consequence text={story.consequence} /> : null}
       <Lamps days={story.prayerDays} />
       <HopeMeter value={hope} />
       <Prose lines={day.lines} />
-      {story.awaiting ? (
-        <>
-          <Consequence text={story.consequence} />
-          <ContinueButton label={dayIndex === 2 ? "The third night ends" : "Another night"} tone="deep" onClick={advance} />
-        </>
-      ) : (
-        <ChoiceStack
+      <ChoiceStack
           tone="deep"
           choices={[
             {
@@ -194,7 +190,6 @@ export function FishScene() {
             },
           ]}
         />
-      )}
     </SceneFrame>
   );
 }

@@ -1,5 +1,5 @@
 import { Crown, MessageSquare, PawPrint, Users } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Label } from "@/components/game/text";
 import { useStory } from "@/components/game/story-context";
 import {
@@ -19,6 +19,8 @@ const STOPS = [
   {
     title: "The gate market",
     who: "A merchant stops stacking jars.",
+    aside: "He turns aside. A wrong word is not the proclamation.",
+    carries: "He stops. He takes the warning on, into the market.",
     lines: [
       "Nineveh is a walk of three days. You have come one day’s journey in, and the market is already loud.",
       "Speak the proclamation in the order Jehovah gave it. Then decide what your voice adds.",
@@ -27,6 +29,8 @@ const STOPS = [
   {
     title: "A street of houses",
     who: "A mother waits in a doorway, a child beside her.",
+    aside: "She turns the child aside. That was not the warning.",
+    carries: "She stops. She repeats it so the child hears the point.",
     lines: [
       "Word runs ahead of your sandals. She asks you to say it so the child can hear the point, not a rumor.",
     ],
@@ -34,6 +38,8 @@ const STOPS = [
   {
     title: "Where the great ones pass",
     who: "A royal official slows his step.",
+    aside: "He walks on. A scrambled warning will not reach the throne.",
+    carries: "He stops. He carries it toward the king.",
     lines: [
       "Whatever you say here will be carried toward the throne. The king is not in front of you. The message can still reach him.",
     ],
@@ -59,15 +65,28 @@ function heardOf(step: number, withheld: boolean): number {
 }
 
 export function NinevehScene() {
-  const { story, choose, advance, commit } = useStory();
+  const { story, choose, commit } = useStory();
   const index = Math.min(story.step, 2);
   const stop = STOPS[index] ?? STOPS[0];
   const [progress, setProgress] = useState(0);
   const [shake, setShake] = useState(0);
+  const [pose, setPose] = useState<"wait" | "aside" | "carry">("wait");
+  const asideTimer = useRef(0);
+
+  useEffect(() => {
+    setProgress(0);
+    setShake(0);
+    setPose("wait");
+  }, [story.step]);
+
+  useEffect(() => {
+    return () => window.clearTimeout(asideTimer.current);
+  }, []);
 
   if (story.step >= 3) {
     return (
       <SceneFrame kicker="Jonah 3:4" title="The word is loose in the city" image="/art/nineveh.jpg">
+        {story.consequence ? <Consequence text={story.consequence} /> : null}
         <HeardMeter value={heardOf(3, story.withheld)} />
         <Quote text="Only forty days more, and Nineveh will be overthrown." cite="Jonah 3:4" />
         <Prose
@@ -89,148 +108,177 @@ export function NinevehScene() {
 
   const order = SHUFFLE[index] ?? [0, 1, 2];
 
+  const turnAside = () => {
+    setPose("aside");
+    window.clearTimeout(asideTimer.current);
+    asideTimer.current = window.setTimeout(() => {
+      setPose((current) => (current === "aside" ? "wait" : current));
+    }, 900);
+  };
+
   const tap = (partIndex: number) => {
     if (partIndex === progress) {
-      setProgress(progress + 1);
+      const next = progress + 1;
+      setProgress(next);
+      if (next >= 3) {
+        window.clearTimeout(asideTimer.current);
+        setPose("carry");
+      } else {
+        setPose("wait");
+      }
       return;
     }
     setShake((n) => n + 1);
+    turnAside();
   };
+
+  const nextStop = () =>
+    story.step >= 2 ? { phase: "spared" as const, step: 0 } : { phase: "nineveh" as const, step: story.step + 1 };
 
   const speakConcern = () =>
     choose(
       (current) => ({ compassion: current.compassion + 1 }),
       "They ask you to say it again, slower, so someone else can hear. The words were Jehovah’s. The concern in your voice was yours.",
-      { phase: "nineveh", step: story.step + 1 },
+      nextStop(),
     );
 
   const speakContempt = () =>
     choose(
       (current) => ({ contempt: current.contempt + 1 }),
       "They hear the overthrow. They do not hear any reason you would want them to live. Even so, the proclamation is the one Jehovah is speaking. Fear starts to look different from mockery.",
-      { phase: "nineveh", step: story.step + 1 },
+      nextStop(),
     );
 
   const withhold = () =>
     choose(
       () => ({ withheld: true }),
       "You talk about patience and never say the forty days. She goes back to her stall. A warning you edit is no longer the proclamation you were sent to speak.",
-      { phase: "nineveh", step: story.step + 1 },
+      nextStop(),
     );
 
-  const goNext = () => {
-    setProgress(0);
-    setShake(0);
-    advance();
+  const speakAsHeDid = () => {
+    window.clearTimeout(asideTimer.current);
+    setProgress(3);
+    setPose("carry");
   };
 
   return (
     <SceneFrame kicker={`Nineveh · stop ${index + 1} of 3`} title={stop.title} image="/art/nineveh.jpg">
+      {story.consequence ? <Consequence text={story.consequence} /> : null}
       <HeardMeter value={heardOf(story.step, story.withheld)} />
-      <p className="text-sm text-sand">
-        <Label>{stop.who}</Label>
-      </p>
+      <div
+        className={`listener flex items-center gap-3 rounded-card border px-3 py-3 ${
+          pose === "aside"
+            ? "listener-aside border-sand/20 bg-sea/50"
+            : pose === "carry"
+              ? "border-gold bg-deep"
+              : "border-sand/30 bg-sea"
+        }`}
+      >
+        <span
+          className={`grid size-11 shrink-0 place-items-center rounded-full border ${
+            pose === "carry" ? "border-gold text-gold" : "border-sand/40 text-sand"
+          }`}
+          aria-hidden
+        >
+          <Users className="size-5" />
+        </span>
+        <p className="text-sm leading-snug text-foam">
+          <Label>{pose === "aside" ? stop.aside : pose === "carry" ? stop.carries : stop.who}</Label>
+        </p>
+      </div>
       <Prose lines={stop.lines} />
-      {story.awaiting ? (
-        <>
-          <Consequence text={story.consequence} />
-          <ContinueButton label="Walk on" tone="mercy" onClick={goNext} />
-        </>
-      ) : (
-        <>
-          <p className="font-display text-lg leading-snug text-sand" aria-live="polite">
-            <Label>{spokenSoFar(progress)}</Label>
-          </p>
-          {progress < 3 ? (
-            story.guided ? (
-              <>
-                <Quote text="Only forty days more, and Nineveh will be overthrown." cite="Jonah 3:4" />
-                <ChoiceStack
-                  tone="mercy"
-                  choices={[
-                    {
-                      label: "Speak it as he did",
-                      detail: "Forty days more, and Nineveh will be overthrown.",
-                      cue: "truth",
-                      account: true,
-                      onClick: () => setProgress(3),
-                    },
-                    ...(index === 0 && !story.withheld
-                      ? [
-                          {
-                            label: "Leave the forty days out",
-                            detail: "Say only that God is patient, and keep the judgment in your pocket.",
-                            cue: "hide" as const,
-                            onClick: withhold,
-                          },
-                        ]
-                      : []),
-                  ]}
-                />
-              </>
-            ) : (
-            <>
-              <div key={shake} className={`flex flex-col gap-3 ${shake > 0 ? "miss-shake" : ""}`}>
-                {order.map((partIndex) => {
-                  const used = partIndex < progress;
-                  return (
-                    <button
-                      key={PARTS[partIndex]}
-                      type="button"
-                      disabled={used}
-                      onClick={() => tap(partIndex)}
-                      className="flex min-h-12 items-center gap-3 rounded-card border border-sand/30 bg-sea px-3 py-3 text-left text-base font-medium text-foam disabled:opacity-40"
-                    >
-                      <span className="grid size-11 shrink-0 place-items-center rounded-full border border-gold text-gold" aria-hidden>
-                        <MessageSquare className="size-5" />
-                      </span>
-                      <Label>{PARTS[partIndex]}</Label>
-                    </button>
-                  );
-                })}
-              </div>
-              <p className="text-sm text-muted">
-                <Label>Tap the warning in order. A wrong word does not count.</Label>
-              </p>
-              {index === 0 && !story.withheld && progress === 0 && (
-                <ChoiceStack
-                  tone="mercy"
-                  choices={[
-                    {
-                      label: "Leave the forty days out",
-                      detail: "Say only that God is patient, and keep the judgment in your pocket.",
-                      cue: "hide",
-                      onClick: withhold,
-                    },
-                  ]}
-                />
-              )}
-            </>
-            )
-          ) : (
-            <div className="flex flex-col gap-3">
-              <Quote text="Only forty days more, and Nineveh will be overthrown." cite="Jonah 3:4" />
+      <p className="font-display text-lg leading-snug text-sand" aria-live="polite">
+        <Label>{spokenSoFar(progress)}</Label>
+      </p>
+      {progress < 3 ? (
+        story.guided ? (
+          <>
+            <Quote text="Only forty days more, and Nineveh will be overthrown." cite="Jonah 3:4" />
+            <ChoiceStack
+              tone="mercy"
+              choices={[
+                {
+                  label: "Speak it as he did",
+                  detail: "Forty days more, and Nineveh will be overthrown.",
+                  cue: "truth",
+                  account: true,
+                  onClick: speakAsHeDid,
+                },
+                ...(index === 0 && !story.withheld
+                  ? [
+                      {
+                        label: "Leave the forty days out",
+                        detail: "Say only that God is patient, and keep the judgment in your pocket.",
+                        cue: "hide" as const,
+                        onClick: withhold,
+                      },
+                    ]
+                  : []),
+              ]}
+            />
+          </>
+        ) : (
+          <>
+            <div key={shake} className={`flex flex-col gap-3 ${shake > 0 ? "miss-shake" : ""}`}>
+              {order.map((partIndex) => {
+                const used = partIndex < progress;
+                return (
+                  <button
+                    key={PARTS[partIndex]}
+                    type="button"
+                    disabled={used}
+                    onClick={() => tap(partIndex)}
+                    className="flex min-h-12 items-center gap-3 rounded-card border border-sand/30 bg-sea px-3 py-3 text-left text-base font-medium text-foam disabled:opacity-40"
+                  >
+                    <span className="grid size-11 shrink-0 place-items-center rounded-full border border-gold text-gold" aria-hidden>
+                      <MessageSquare className="size-5" />
+                    </span>
+                    <Label>{PARTS[partIndex]}</Label>
+                  </button>
+                );
+              })}
+            </div>
+            <p className="text-sm text-muted">
+              <Label>Tap the warning in order. A wrong word makes them turn aside.</Label>
+            </p>
+            {index === 0 && !story.withheld && progress === 0 && (
               <ChoiceStack
                 tone="mercy"
                 choices={[
                   {
-                    label: "Give them a reason to turn",
-                    detail: "Turn back from the violence in your hands.",
-                    cue: "mercy",
-                    onClick: speakConcern,
-                  },
-                  {
-                    label: "Stop there, and nothing kind",
-                    detail: "You do not tell them mercy is even possible.",
-                    cue: "anger",
-                    account: true,
-                    onClick: speakContempt,
+                    label: "Leave the forty days out",
+                    detail: "Say only that God is patient, and keep the judgment in your pocket.",
+                    cue: "hide",
+                    onClick: withhold,
                   },
                 ]}
               />
-            </div>
-          )}
-        </>
+            )}
+          </>
+        )
+      ) : (
+        <div className="flex flex-col gap-3">
+          <Quote text="Only forty days more, and Nineveh will be overthrown." cite="Jonah 3:4" />
+          <ChoiceStack
+            tone="mercy"
+            choices={[
+              {
+                label: "Give them a reason to turn",
+                detail: "Turn back from the violence in your hands.",
+                cue: "mercy",
+                onClick: speakConcern,
+              },
+              {
+                label: "Stop there, and nothing kind",
+                detail: "You do not tell them mercy is even possible.",
+                cue: "anger",
+                account: true,
+                onClick: speakContempt,
+              },
+            ]}
+          />
+        </div>
       )}
     </SceneFrame>
   );
@@ -255,7 +303,7 @@ const SIGNS = [
 ];
 
 export function CityTurns() {
-  const { story, choose, advance } = useStory();
+  const { story, choose } = useStory();
   const ran = story.boarded || story.turnedAtDock || story.triedFleeAgain;
   const mercy =
     story.contempt > story.compassion
@@ -264,6 +312,7 @@ export function CityTurns() {
 
   return (
     <SceneFrame kicker="Jonah 3:5–10" title="The city turns back" image="/art/nineveh.jpg">
+      {story.consequence ? <Consequence text={story.consequence} /> : null}
       <Narrate text={SIGNS.map((sign) => `${sign.title}. ${sign.text}`).join(" ")} />
       <ul className="flex flex-col gap-3">
         {SIGNS.map((sign) => (
@@ -283,13 +332,7 @@ export function CityTurns() {
         ))}
       </ul>
       <Prose lines={[mercy]} />
-      {story.awaiting ? (
-        <>
-          <Consequence text={story.consequence} />
-          <ContinueButton label="East of the city" tone="mercy" onClick={advance} />
-        </>
-      ) : (
-        <ChoiceStack
+      <ChoiceStack
           tone="mercy"
           choices={[
             {
@@ -329,7 +372,6 @@ export function CityTurns() {
                 },
           ]}
         />
-      )}
     </SceneFrame>
   );
 }
